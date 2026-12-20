@@ -15,7 +15,7 @@ npm run dev
 
 ## 글 수정하기
 
-[데이터 폴더](src/data)에서 해당 JSON 파일을 엽니다. 기존 항목의 형식을 따라 수정한 뒤 두 언어로 결과를 확인합니다.
+먼저 `profile-page/planning/content-draft.md`에서 공개할 문구를 검토합니다. 승인된 문구만 [데이터 폴더](src/data)의 해당 JSON 파일에 옮깁니다. 기존 항목의 형식을 따라 수정한 뒤 두 언어로 결과를 확인합니다.
 
 | 수정할 내용 | 파일 |
 |---|---|
@@ -34,6 +34,6 @@ npm run dev
 
 ## 기획과 시안
 
-최신 기획서는 작업 폴더의 `profile-page/planning/SPEC.md`입니다. 이 저장소만 받은 경우 [구현 요약](SPEC.md)을 참고하세요. [AI 작업 안내](CLAUDE.md)에는 변경·검증 규칙이 있습니다.
+최신 기획서는 작업 폴더의 `profile-page/planning/SPEC.md`입니다. 이 저장소만 받은 경우 [구현 요약](SPEC.md)을 참고하세요. 기능을 완성하면 [PR을 만들고 병합 전에 사용자에게 확인합니다](CLAUDE.md#기능별-pr과-병합). 현재 비공개 개발 단계에서는 병합해도 사이트가 공개되지 않습니다.
 
 3D 시안은 별도 파일 `profile-page/planning/references/character-glb-compare.html`을 더블클릭해 비교합니다. 시안 파일은 이 저장소에 포함되지 않으며 2D 사이트 실행에도 필요하지 않습니다.
