@@ -1,49 +1,25 @@
-# CLAUDE.md
+# AI 작업 안내
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+## 작업 전에 읽을 문서
 
-## What this is
+1. 최신 결정과 계획은 사이트 저장소 옆의 `../profile-page/planning/SPEC.md`를 우선 확인합니다. `../incubator/projects/001-profile-page/`는 초기 킥오프 기록입니다. 이후 변경된 결정을 초기 일정으로 되돌리지 않습니다.
+2. 저장소의 [SPEC.md](SPEC.md)는 구현 요약입니다. 외부 작업 폴더가 없을 때는 이 요약을 참고합니다. 기획을 변경하면 최신 기획서부터 갱신합니다.
+3. 실행 방법과 콘텐츠 파일 위치는 [README.md](README.md)에서 확인합니다. 실제 구현 여부는 코드와 의존성 목록으로 확인합니다.
 
-Hyeyeon Kim's personal profile site, served at `https://hy-hello.github.io` (repo `hy-hello/hy-hello.github.io`). The main readers are recruiters. `SPEC.md` (in Korean) is the source of truth for scope, design and milestones (M0–M9); read it before changing structure or design. The README is the unmodified Vite template.
+## 수정 규칙
 
-## Commands
+- 현재는 Vite + React 19 기반의 2D 사이트입니다. `src/App.jsx`는 화면 구성, `src/index.css`는 스타일, `src/data/*.json`은 콘텐츠를 담당합니다. 언어별 화면 문구는 `profile.json`의 `ui`에 둡니다.
+- 번역이 필요한 값에는 `en`과 `ko`를 모두 넣습니다. 날짜, 링크, 두 언어에서 같은 도구명은 단일 값으로 쓸 수 있습니다. 설명이 붙은 도구명 등 번역이 필요한 값은 두 언어로 작성합니다. 렌더링할 때 `t(value)`를 사용합니다.
+- 새 프로젝트는 배열 맨 앞에 넣습니다. 진행 중이면 `end: null`을 사용합니다. 링크가 없으면 `link: null`로 둡니다.
+- 언어 버튼으로 선택한 값만 저장합니다. `?lang=ko`는 첫 화면에 적용하고 버튼으로 전환하면 주소에서 `lang`만 제거합니다.
+- 시안 테스트는 사이트 밖에서 진행합니다. 향후 3D 구현 시 three, React Three Fiber 9, drei 10을 사용하고 압축 GLB에는 MeshoptDecoder를 연결합니다. 색상 예외와 2D 대체 화면은 [구현 요약](SPEC.md)을 따릅니다.
 
-- `npm run dev` — Vite dev server with HMR
-- `npm run build` — production build to `dist/`
-- `npm run preview` — serve the built `dist/`
-- `npm run lint` — Oxlint (config in `.oxlintrc.json`: react + oxc plugins, `rules-of-hooks` as error)
+## 공개 범위
 
-There is no test suite and no TypeScript; source is plain JSX.
+- 완성 전까지 저장소를 비공개로 유지하고 GitHub Pages는 최종 공개 시점에 활성화합니다. Vite의 기본 경로는 `/`로 유지합니다.
+- 콘텐츠는 `../profile-page/planning/content-draft.md`에서 먼저 검토하고 승인한 공개용 문구만 옮깁니다. 이력서와 사진 원본은 `../profile-page/private/`에 둡니다. 전화번호, 집 주소, 생년월일, 학번은 저장소에 넣지 않습니다.
+- Sen의 3D 이력서는 연출 참고용입니다. 인물 모델과 개인 자료는 사용하지 않습니다. 코드는 MIT 라이선스가 적용되는 부분만 해당 조건을 지켜 사용합니다.
 
-## Current state vs. planned architecture
+## 검증
 
-The repo is at **M4**: a 2D page only. All content lives in `src/data/*.json` (`profile.json`, `timeline.json`, `projects.json`, `interests.json`); `src/App.jsx` only renders it, in a fixed order: intro, experience, projects, interests, contact. Styles are in `src/index.css`, using CSS variables for the palette.
-
-- Text that differs by language is `{ "en": "...", "ko": "..." }`; dates, links and tool names are plain values. `App.jsx` reads them through `t(value)`.
-- Interface labels (section titles, "Present", the language button) are in `profile.json` under `ui`.
-- `end: null` means "to the present". Every entry needs both `en` and `ko`.
-- Language: English by default; the button switches and the choice is saved in `localStorage`. `?lang=ko` in the URL opens the page in Korean.
-- To add a project, add one object to `projects.json` in the same shape as the existing one (newest first).
-
-Planned by SPEC.md, not built yet:
-- **M8**: a `/add-project` command that appends one entry to `projects.json`.
-- **3D layer**: three + React Three Fiber 9 + drei 10. Native browser scroll drives the camera along a fixed path through five states, one per section (a character walking a pastel path). All text stays in HTML, separate from the canvas: the page must stay fully readable if 3D is off, fails to load, or in a 2D mode. With "reduce motion" on, looping animations (walking, floating) stop.
-- **Deploy**: GitHub Actions → GitHub Pages, Vite `base` left at the default `/`.
-- Done criteria include: no console errors. There is no page-weight limit.
-
-## Design rules (from SPEC.md)
-
-- Only three colors (plus lightness variants, including in 3D): background `#FFF6EE`, text `#3E3A52`, accent `#F4A6C0`.
-- The accent pink is never used for text (contrast too low): links are the text color with an underline.
-- One font: Pretendard (loaded from jsDelivr in `index.css`).
-- Mobile first: check at 375px width before wider screens.
-- Rounded, cute shapes: rounded boxes, spheres, capsules.
-
-## Content and privacy
-
-- Only public information goes in this repo: name, headline, photo/character image, education, work, projects, interests, email, GitHub/social links.
-- Never add phone number, home address, date of birth or student ID.
-- Résumés and original photos live outside this repo (`profile-page/private/`). New content is drafted and approved in `profile-page/planning/content-draft.md` (also outside this repo) before it is moved here.
-- Do not use the person model or personal assets from Sen's 3D résumé (the concept reference); only its MIT-licensed code is reusable.
-- The repo stays **private** until the site is finished; it is made public (and GitHub Pages turned on) only at release. Write everything as if it will be public.
-- 3D character: three candidate GLB models in `profile-page/planning/references/character-glb/` (outside this repo; see its README). They are static meshes (no skeleton, no animation) compressed with meshopt + WebP, so loading needs `MeshoptDecoder`. Compare the three static models offline by opening `profile-page/planning/references/character-glb-compare.html` outside this repo. Keep the comparison out of the site. The user will pick one for rigging before waving/walking is added. The older code-built draft `character-3d-v5.html` is retired.
+코드를 바꾸면 `npm run lint`와 `npm run build`를 실행합니다. 별도 자동 테스트는 없습니다. 화면 변경은 375px부터 넓은 화면까지 두 언어로 확인하고, 새로고침 후 언어 유지와 브라우저 콘솔 오류 여부를 점검합니다.

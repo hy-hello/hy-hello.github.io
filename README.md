@@ -1,16 +1,39 @@
-# React + Vite
+# 김혜연의 개인 프로필 사이트
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+채용 담당자가 소개, 이력, 프로젝트, 관심사, 연락처를 영어와 한국어로 읽을 수 있는 사이트입니다. 현재는 비공개로 개발 중이며 2D 화면까지 구현했습니다. 공개 예정 주소는 `https://hy-hello.github.io`입니다.
 
-Currently, two official plugins are available:
+## 내 컴퓨터에서 보기
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Node.js와 npm이 설치된 컴퓨터에서 이 저장소 폴더를 열고 아래 명령을 실행합니다.
 
-## React Compiler
+```sh
+npm ci
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+터미널에 표시된 주소를 브라우저에서 엽니다. 처음에는 영어로 열립니다. 주소 끝에 `?lang=ko`를 붙이면 한국어로 시작합니다. 오른쪽 위 버튼으로 선택한 언어는 다음 방문에도 유지됩니다. 서버를 종료하려면 터미널에서 Ctrl+C를 누릅니다.
 
-## Expanding the Oxlint configuration
+## 글 수정하기
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+[데이터 폴더](src/data)에서 해당 JSON 파일을 엽니다. 기존 항목의 형식을 따라 수정한 뒤 두 언어로 결과를 확인합니다.
+
+| 수정할 내용 | 파일 |
+|---|---|
+| 이름, 소개, 연락처, 버튼과 제목 | [profile.json](src/data/profile.json) |
+| 경력과 학력 | [timeline.json](src/data/timeline.json) |
+| 프로젝트 | [projects.json](src/data/projects.json) |
+| 관심사, 공부하는 내용, 도구 | [interests.json](src/data/interests.json) |
+
+새 프로젝트는 목록 맨 앞에 넣습니다. 진행 중이면 `end`에 `null`을 넣습니다. 프로젝트 추가 명령은 아직 계획 단계입니다.
+
+## 변경 확인하기
+
+- `npm run lint`로 코드 오류를 검사합니다.
+- `npm run build`로 배포용 파일을 만듭니다.
+- `npm run preview`로 빌드 결과를 내 컴퓨터에서 확인합니다. 이 과정에서 사이트가 공개되지는 않습니다.
+
+## 기획과 시안
+
+최신 기획서는 작업 폴더의 `profile-page/planning/SPEC.md`입니다. 이 저장소만 받은 경우 [구현 요약](SPEC.md)을 참고하세요. [AI 작업 안내](CLAUDE.md)에는 변경·검증 규칙이 있습니다.
+
+3D 시안은 별도 파일 `profile-page/planning/references/character-glb-compare.html`을 더블클릭해 비교합니다. 시안 파일은 이 저장소에 포함되지 않으며 2D 사이트 실행에도 필요하지 않습니다.
