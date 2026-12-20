@@ -31,7 +31,25 @@ a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 a:hover { text-decoration-thickness: 2px; }
 a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 
+.topbar { display: flex; justify-content: flex-end; }
+.lang-toggle {
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--ink);
+  background: var(--accent);
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.lang-toggle:hover { filter: brightness(1.04); }
+.lang-toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
 .intro { padding: 24px 0 40px; }
+:lang(ko) .intro h1, :lang(ko) .headline { word-break: keep-all; }
+:lang(ko) p { word-break: keep-all; }
 .hello { font-size: 1rem; color: var(--muted); margin-bottom: 8px; }
 .intro h1 { font-size: 2.25rem; font-weight: 800; letter-spacing: -0.02em; }
 .headline { font-size: 1.35rem; font-weight: 700; margin-top: 12px; }
