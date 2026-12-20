@@ -1,0 +1,33 @@
+{
+  "name": { "en": "Hyeyeon Kim", "ko": "김혜연" },
+  "hello": { "en": "Hi, I’m Hyeyeon.", "ko": "안녕하세요, 김혜연입니다." },
+  "headline": {
+    "en": "Project Orchestrator. I Get Things Done.",
+    "ko": "프로젝트 오케스트레이터. 맡은 일을 해냅니다."
+  },
+  "subtitle": {
+    "en": "From a 1.1GW offshore wind project to global public health grants, I take complex work end to end.",
+    "ko": "1.1GW 해상풍력 프로젝트부터 글로벌 헬스 그랜트까지, 복잡한 일을 처음부터 끝까지 맡아 해냅니다."
+  },
+  "email": "hannahkim0218@gmail.com",
+  "links": [
+    { "label": "GitHub", "href": "https://github.com/hy-hello" },
+    { "label": "LinkedIn", "href": "https://www.linkedin.com/in/hyeyeon-kim-22baa9331" }
+  ],
+  "contactNote": {
+    "en": "Let’s talk — I read every message.",
+    "ko": "편하게 연락 주세요. 모든 메시지를 읽습니다."
+  },
+  "ui": {
+    "experience": { "en": "Experience", "ko": "이력" },
+    "projects": { "en": "Projects", "ko": "프로젝트" },
+    "interests": { "en": "Interests", "ko": "관심사" },
+    "contact": { "en": "Contact", "ko": "연락처" },
+    "learning": { "en": "Currently learning", "ko": "요즘 공부하는 것" },
+    "tools": { "en": "Tools", "ko": "다루는 도구" },
+    "email": { "en": "Email", "ko": "이메일" },
+    "present": { "en": "Present", "ko": "현재" },
+    "switchTo": { "en": "한국어", "ko": "English" },
+    "switchLabel": { "en": "Switch to Korean", "ko": "영어로 보기" }
+  }
+}

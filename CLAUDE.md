@@ -17,11 +17,16 @@ There is no test suite and no TypeScript; source is plain JSX.
 
 ## Current state vs. planned architecture
 
-The repo is at **M2**: a 2D page only. `src/App.jsx` holds all content as inline constants (`profile`, `timeline`, `projects`, …) and renders five sections in a fixed order: intro, experience, projects, interests, contact. Styles are in `src/index.css`, using CSS variables for the palette.
+The repo is at **M4**: a 2D page only. All content lives in `src/data/*.json` (`profile.json`, `timeline.json`, `projects.json`, `interests.json`); `src/App.jsx` only renders it, in a fixed order: intro, experience, projects, interests, contact. Styles are in `src/index.css`, using CSS variables for the palette.
+
+- Text that differs by language is `{ "en": "...", "ko": "..." }`; dates, links and tool names are plain values. `App.jsx` reads them through `t(value)`.
+- Interface labels (section titles, "Present", the language button) are in `profile.json` under `ui`.
+- `end: null` means "to the present". Every entry needs both `en` and `ko`.
+- Language: English by default; the button switches and the choice is saved in `localStorage`. `?lang=ko` in the URL opens the page in Korean.
+- To add a project, add one object to `projects.json` in the same shape as the existing one (newest first).
 
 Planned by SPEC.md, not built yet:
-- **M4**: content moves to `src/data/profile.json`, `timeline.json`, `projects.json`, `interests.json`. Adding a project should then mean only adding an entry to `projects.json` (and a `/add-project` command).
-- **English/Korean**: every section in both languages, English by default, with a language toggle.
+- **M8**: a `/add-project` command that appends one entry to `projects.json`.
 - **3D layer**: three + React Three Fiber 9 + drei 10. Native browser scroll drives the camera along a fixed path through five states, one per section (a character walking a pastel path). All text stays in HTML, separate from the canvas: the page must stay fully readable if 3D is off, fails to load, or in a 2D mode. With "reduce motion" on, looping animations (walking, floating) stop.
 - **Deploy**: GitHub Actions → GitHub Pages, Vite `base` left at the default `/`.
 - Done criteria include: no console errors, total page weight ≤ 5 MB.
