@@ -29,7 +29,7 @@ Planned by SPEC.md, not built yet:
 - **M8**: a `/add-project` command that appends one entry to `projects.json`.
 - **3D layer**: three + React Three Fiber 9 + drei 10. Native browser scroll drives the camera along a fixed path through five states, one per section (a character walking a pastel path). All text stays in HTML, separate from the canvas: the page must stay fully readable if 3D is off, fails to load, or in a 2D mode. With "reduce motion" on, looping animations (walking, floating) stop.
 - **Deploy**: GitHub Actions → GitHub Pages, Vite `base` left at the default `/`.
-- Done criteria include: no console errors, total page weight ≤ 5 MB.
+- Done criteria include: no console errors. There is no page-weight limit.
 
 ## Design rules (from SPEC.md)
 
@@ -46,4 +46,4 @@ Planned by SPEC.md, not built yet:
 - Résumés and original photos live outside this repo (`profile-page/private/`). New content is drafted and approved in `profile-page/planning/content-draft.md` (also outside this repo) before it is moved here.
 - Do not use the person model or personal assets from Sen's 3D résumé (the concept reference); only its MIT-licensed code is reusable.
 - The repo stays **private** until the site is finished; it is made public (and GitHub Pages turned on) only at release. Write everything as if it will be public.
-- The 3D character draft is `profile-page/planning/references/character-3d-v5.html` (outside this repo, plain Three.js); port it into React Three Fiber in M5–M6.
+- 3D character: three candidate GLB models in `profile-page/planning/references/character-glb/` (outside this repo; see its README). They are static meshes (no skeleton, no animation) compressed with meshopt + WebP, so loading needs `MeshoptDecoder`. Compare the three static models offline by opening `profile-page/planning/references/character-glb-compare.html` outside this repo. Keep the comparison out of the site. The user will pick one for rigging before waving/walking is added. The older code-built draft `character-3d-v5.html` is retired.
