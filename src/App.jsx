@@ -22,6 +22,9 @@ function initialLang() {
   return 'en'
 }
 
+// a stable React key for a value that may be a plain string or { en, ko }
+const keyOf = (v) => (v && typeof v === 'object' ? v.en : String(v))
+
 function Section({ id, title, children }) {
   return (
     <section id={id} className="section" aria-labelledby={`${id}-title`}>
@@ -55,26 +58,31 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang
-    try {
-      localStorage.setItem(STORAGE_KEY, lang)
-    } catch {
-      // ignore: the choice just won't be remembered
-    }
   }, [lang])
 
   const other = lang === 'en' ? 'ko' : 'en'
 
+  // Only a click on the button is remembered. A ?lang= link sets the first view but is
+  // removed from the address once the visitor picks a language, so reloads keep their choice.
+  function switchLang() {
+    setLang(other)
+    try {
+      localStorage.setItem(STORAGE_KEY, other)
+    } catch {
+      // ignore: the choice just won't be remembered
+    }
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('lang')) {
+      url.searchParams.delete('lang')
+      window.history.replaceState(null, '', url)
+    }
+  }
+
   return (
     <main className="page">
       <div className="topbar">
-        <button
-          type="button"
-          className="lang-toggle"
-          onClick={() => setLang(other)}
-          aria-label={t(profile.ui.switchLabel)}
-          lang={other}
-        >
-          {t(profile.ui.switchTo)}
+        <button type="button" className="lang-toggle" onClick={switchLang} title={t(profile.ui.switchLabel)}>
+          <span lang={other}>{t(profile.ui.switchTo)}</span>
         </button>
       </div>
 
@@ -89,7 +97,7 @@ export default function App() {
       <Section id="experience" title={t(profile.ui.experience)}>
         <ol className="timeline">
           {timeline.map((item) => (
-            <li key={`${item.start}-${item.org.en}`} className="card">
+            <li key={`${item.start}-${keyOf(item.org)}`} className="card">
               <p className="meta">{period(item)}</p>
               <h3>{t(item.org)}</h3>
               <p className="role">{t(item.role)}</p>
@@ -102,14 +110,14 @@ export default function App() {
       <Section id="projects" title={t(profile.ui.projects)}>
         <ul className="cards">
           {projects.map((p) => (
-            <li key={`${p.start}-${p.name.en}`} className="card">
+            <li key={`${p.start}-${keyOf(p.name)}`} className="card">
               <p className="meta">{period(p)}</p>
               <h3>{p.link ? <a href={p.link} target="_blank" rel="noreferrer">{t(p.name)}</a> : t(p.name)}</h3>
               <p className="role">{t(p.role)}</p>
               <p>{t(p.summary)}</p>
               <ul className="tags" aria-label={t(profile.ui.tools)}>
                 {p.tools.map((tool) => (
-                  <li key={tool}>{tool}</li>
+                  <li key={keyOf(tool)}>{t(tool)}</li>
                 ))}
               </ul>
             </li>
@@ -120,7 +128,7 @@ export default function App() {
       <Section id="interests" title={t(profile.ui.interests)}>
         <ul className="cards">
           {interests.fields.map((f) => (
-            <li key={f.name.en} className="card">
+            <li key={keyOf(f.name)} className="card">
               <h3>{t(f.name)}</h3>
               <p>{t(f.text)}</p>
             </li>
@@ -131,7 +139,7 @@ export default function App() {
         <h3 className="sub">{t(profile.ui.tools)}</h3>
         <ul className="tags">
           {interests.tools.map((tool) => (
-            <li key={tool.en}>{t(tool)}</li>
+            <li key={keyOf(tool)}>{t(tool)}</li>
           ))}
         </ul>
       </Section>
