@@ -26,3 +26,6 @@ dist-ssr
 # Private source material never belongs in this repo
 private/
 *.pdf
+
+# Local character drafts
+/public/models/drafts/

@@ -1,3 +1,4 @@
+import CharacterCompare from './CharacterCompare'
 import { useEffect, useState } from 'react'
 import profile from './data/profile.json'
 import timeline from './data/timeline.json'
@@ -79,6 +80,7 @@ export default function App() {
       </div>
 
       <header id="intro" className="intro">
+        <CharacterCompare t={t} />
         <p className="hello">{t(profile.hello)}</p>
         <h1>{t(profile.name)}</h1>
         <p className="headline">{t(profile.headline)}</p>

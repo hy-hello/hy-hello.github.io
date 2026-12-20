@@ -19,6 +19,11 @@
     "ko": "편하게 연락 주세요. 모든 메시지를 읽습니다."
   },
   "ui": {
+    "drafts": { "en": "Character drafts", "ko": "캐릭터 시안" },
+    "options": { "en": ["Option 1", "Option 2", "Option 3"], "ko": ["1안", "2안", "3안"] },
+    "loading": { "en": "Loading character…", "ko": "캐릭터를 불러오는 중이에요…" },
+    "unavailable": { "en": "Character preview unavailable.", "ko": "캐릭터를 표시할 수 없어요." },
+    "rotate": { "en": "Drag to rotate", "ko": "드래그해서 돌려 보세요" },
     "experience": { "en": "Experience", "ko": "이력" },
     "projects": { "en": "Projects", "ko": "프로젝트" },
     "interests": { "en": "Interests", "ko": "관심사" },

@@ -96,3 +96,22 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-
   .intro h1 { font-size: 3rem; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 }
+
+.drafts { margin: 0 auto 28px; width: min(100%, 336px); }
+.stage { position: relative; aspect-ratio: 1; cursor: grab; }
+.stage:active { cursor: grabbing; }
+.stage > p { position: absolute; inset: 0; display: grid; place-items: center; }
+.choices { display: flex; justify-content: center; gap: 8px; }
+.choices button {
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  min-height: 44px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.choices button[aria-pressed="true"] { background: var(--accent); }
+.choices button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
