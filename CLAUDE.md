@@ -7,7 +7,7 @@
 - Vite + React 19를 사용합니다. 화면은 `src/App.jsx`, 스타일은 `src/index.css`, 버튼과 제목은 `profile.json`의 `ui`에서 관리합니다.
 - 번역은 `en`과 `ko`를 함께 작성하고 `t(value)`로 표시합니다. 공통 값은 문자열로 둡니다. 언어 버튼으로 고른 값만 저장하고 주소에서는 `lang`만 제거합니다.
 - 코드 변경 후 `npm run lint`와 `npm run build`를 실행합니다. 화면은 375px부터 넓은 화면까지 두 언어로 확인하고 새로고침 후 언어 유지와 콘솔 오류도 점검합니다.
-- `main`의 캐릭터는 3안 전신 `public/models/character.glb`입니다. 새 캐릭터 시안은 시안 브랜치(예: `v4`)에서만 시험합니다. `v4`는 Cream(가방 없는 버전, `assets/characters/cream-nobag/`)을 기존 키에 맞춰 줄여 쓰고, 작업 카드가 들어올 때부터 화면 정중앙을 보며 제자리에서 걷고, 마지막 카드에서 멈춰 섭니다. 3D는 three 0.187(postprocessing 호환 버전), React Three Fiber 9, @react-three/postprocessing, MeshoptDecoder를 사용합니다.
+- `main`의 캐릭터는 3안 전신 `public/models/character.glb`입니다. 새 캐릭터 시안은 시안 브랜치(예: `v4`)에서만 시험합니다. `v4`는 Cream(가방 없는 버전, `assets/characters/cream-nobag/`)을 기존 키에 맞춰 줄여 쓰고, 작업 카드가 들어올 때부터 카메라 쪽(정면)을 보며 제자리에서 걷고, 마지막 카드에서 멈춰 섭니다. 3D는 three 0.187(postprocessing 호환 버전), React Three Fiber 9, @react-three/postprocessing, MeshoptDecoder를 사용합니다.
 
 ## 공개 범위
 

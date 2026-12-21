@@ -23,12 +23,9 @@ const WALK_FROM = 2.15
 const WALK_FULL = 2.6
 const STOP_FROM = 3.85
 const STOP_FULL = 3.97
-// over the works section she turns to look at the middle of the screen. She stands left of
-// the middle there, so facing the lens itself reads as looking a little to the left; she aims
-// at a point on the middle line of the view, this far (as a share of her distance) from the camera
+// over the works section she turns to face the camera
 const FACE_FROM = 2.5
 const FACE_FULL = 3.0
-const GAZE_DEPTH = 0.5
 // light yellow gradient behind her, top to bottom (the page uses the same colors in index.css)
 const BG_STOPS = ['#fffdf3', '#fff6d6', '#ffefbf']
 const DEG = Math.PI / 180
@@ -121,7 +118,7 @@ function Character({ still }) {
     const dt = Math.min(delta, 0.08)
     // turn toward the camera through the works section (she faces +z when not turned)
     if (body.current) {
-      const face = smooth(FACE_FROM, FACE_FULL, scroll.t) * gazeYaw(camera)
+      const face = smooth(FACE_FROM, FACE_FULL, scroll.t) * Math.atan2(camera.position.x, camera.position.z)
       const r = body.current.rotation
       r.y = still ? face : r.y + (face - r.y) * (1 - Math.exp(-dt * 5))
     }
@@ -144,14 +141,6 @@ function Character({ still }) {
       <primitive object={gltf.scene} />
     </group>
   )
-}
-
-// the turn (around her vertical axis) that points her at the middle of the screen
-const tmpGaze = new Vector3()
-function gazeYaw(camera) {
-  camera.getWorldDirection(tmpGaze)
-  tmpGaze.multiplyScalar(camera.position.length() * GAZE_DEPTH).add(camera.position)
-  return Math.atan2(tmpGaze.x, tmpGaze.z)
 }
 
 // 0 below a, 1 above b, eased in between
