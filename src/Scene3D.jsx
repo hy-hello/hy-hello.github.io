@@ -10,7 +10,14 @@ import { scroll } from './scroll.js'
 // camera around her like a film camera: front on the first screen, then through the
 // experience section it circles slowly while sliding from the face down to the feet, then
 // pulls back for the works cards. The model keeps its own colors and texture.
-const MODEL_URL = `${import.meta.env.BASE_URL}models/character.glb`
+// Phones and tablets get a lighter scene, because Safari on iPhone closes a page that uses
+// too much memory ("a problem repeatedly occurred"). They load a copy of the model with
+// smaller textures (2048 color, 1024 normal and metal-roughness: about 34 MB of video memory
+// instead of about 270 MB for the three 4096 textures), draw at most 1.5 pixels per CSS
+// pixel, and skip the depth-of-field pass and its extra full-screen buffers
+const LIGHT =
+  window.matchMedia('(pointer: coarse)').matches || Math.min(window.screen.width, window.screen.height) < 768
+const MODEL_URL = `${import.meta.env.BASE_URL}models/${LIGHT ? 'character-mobile.glb' : 'character.glb'}`
 const FOV = 30
 // light yellow gradient behind her, top to bottom (the page uses the same colors in index.css)
 const BG_STOPS = ['#fffdf3', '#fff6d6', '#ffefbf']
@@ -187,7 +194,7 @@ export default function Scene3D() {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const dofRef = useRef(null)
   return (
-    <Canvas dpr={[1, 2]} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
+    <Canvas dpr={[1, LIGHT ? 1.5 : 2]} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
       <Background />
       <hemisphereLight args={['#ffffff', '#f6e2d0', 1.4]} />
       <directionalLight position={[1.2, 2.2, 2]} intensity={2.2} />
@@ -199,9 +206,11 @@ export default function Scene3D() {
         </Suspense>
       </Optional>
       <CameraRig still={still} dofRef={dofRef} />
-      <EffectComposer multisampling={0}>
-        <DepthOfField ref={dofRef} worldFocusRange={0.35} bokehScale={0} />
-      </EffectComposer>
+      {!LIGHT && (
+        <EffectComposer multisampling={0}>
+          <DepthOfField ref={dofRef} worldFocusRange={0.35} bokehScale={0} />
+        </EffectComposer>
+      )}
     </Canvas>
   )
 }
