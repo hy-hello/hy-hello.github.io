@@ -1,18 +1,25 @@
 import { Component, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { EffectComposer, DepthOfField } from '@react-three/postprocessing'
-import { CanvasTexture, SRGBColorSpace, Vector3 } from 'three'
+import { AnimationMixer, CanvasTexture, SRGBColorSpace, Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { scroll } from './scroll.js'
 import { Backdrop, backdropChoice, withGradient } from './Backdrops.jsx'
+import MODEL_URL from '../assets/characters/cream-nobag/Cream-NoBag.glb?url'
 
-// v2 scene: the full-body character (draft 3) stands behind the page. Scrolling moves the
-// camera around her like a film camera: front on the first screen, then through the
+// v4 scene: the full-body character "Cream" (no bag) stands behind the page. Scrolling moves
+// the camera around her like a film camera: front on the first screen, then through the
 // experience section it circles slowly while sliding from the face down to the feet, then
-// pulls back for the works cards. The model keeps its own colors and texture.
-const MODEL_URL = `${import.meta.env.BASE_URL}models/character.glb`
+// pulls back for the works cards, where she starts walking in place. The model keeps its own
+// colors and texture. Its original folder (guide, previews) is kept in assets/characters/.
 const FOV = 30
+// Cream is 1.65 tall; the camera keys below were set for a 1.17-tall figure, so she is drawn
+// at that height
+const MODEL_SCALE = 1.17 / 1.65
+// she walks from the moment the works cards start sliding in (scroll t 2 → 3, see scroll.js)
+const WALK_FROM = 2.15
+const WALK_FULL = 2.6
 // light yellow gradient behind her, top to bottom (the page uses the same colors in index.css)
 const BG_STOPS = ['#fffdf3', '#fff6d6', '#ffefbf']
 const DEG = Math.PI / 180
@@ -75,20 +82,50 @@ function place(key, aspect, shot) {
 
 function Character({ still }) {
   const gltf = useLoader(GLTFLoader, MODEL_URL, (loader) => loader.setMeshoptDecoder(MeshoptDecoder))
-  const ref = useRef()
+  // the two motions stored in the model: Idle (4 s, standing) and Walk (1 s, in place)
+  const anim = useRef(null)
   useLayoutEffect(() => {
     gltf.scene.traverse((o) => {
       if (o.isMesh) o.frustumCulled = false
     })
+    const mixer = new AnimationMixer(gltf.scene)
+    const clip = (name) => gltf.animations.find((c) => c.name === name)
+    const idle = clip('Idle') && mixer.clipAction(clip('Idle'))
+    const walk = clip('Walk') && mixer.clipAction(clip('Walk'))
+    idle?.play()
+    if (walk) {
+      walk.setEffectiveWeight(0)
+      walk.play()
+    }
+    mixer.update(0)
+    anim.current = { mixer, idle, walk, blend: 0 }
+    return () => {
+      mixer.stopAllAction()
+      mixer.uncacheRoot(gltf.scene)
+      anim.current = null
+    }
   }, [gltf])
-  useFrame(({ clock }) => {
-    if (still || !ref.current) return
-    // a slow breath so the figure never looks frozen
-    const s = clock.elapsedTime
-    ref.current.rotation.y = Math.sin(s * 0.35) * 0.04
+  useFrame((_, delta) => {
+    const a = anim.current
+    if (!a) return
+    const dt = Math.min(delta, 0.08)
+    // walking target: 0 before the works cards, 1 once they are sliding in
+    let goal = 0
+    if (!still && a.walk) {
+      const f = Math.min(1, Math.max(0, (scroll.t - WALK_FROM) / (WALK_FULL - WALK_FROM)))
+      goal = f * f * (3 - 2 * f)
+    }
+    // ease toward it so the step starts and stops softly even on a fast scroll
+    const before = a.blend
+    a.blend += (goal - a.blend) * (1 - Math.exp(-dt * 4))
+    if (a.blend < 0.001) a.blend = 0
+    if (before === 0 && a.blend > 0) a.walk.time = 0 // start from the first step
+    a.walk?.setEffectiveWeight(a.blend)
+    a.idle?.setEffectiveWeight(1 - a.blend)
+    a.mixer.update(still ? 0 : dt)
   })
   return (
-    <group ref={ref}>
+    <group scale={MODEL_SCALE}>
       <primitive object={gltf.scene} />
     </group>
   )

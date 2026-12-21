@@ -36,4 +36,6 @@ npm run dev
 
 최신 기획서는 작업 폴더의 `profile-page/planning/SPEC.md`입니다. 이 저장소만 받은 경우 [구현 요약](SPEC.md)을 참고하세요. 기능을 완성하면 [PR을 만들고 병합 전에 사용자에게 확인합니다](CLAUDE.md#기능별-pr과-병합). 현재 비공개 개발 단계에서는 병합해도 사이트가 공개되지 않습니다.
 
-3D 시안은 별도 파일 `profile-page/planning/references/character-glb-compare.html`을 더블클릭해 비교합니다. 시안 파일은 이 저장소에 포함되지 않으며 2D 사이트 실행에도 필요하지 않습니다.
+`v4` 브랜치의 캐릭터 Cream(가방 없는 버전)은 원본 폴더 그대로 `assets/characters/cream-nobag/`에 있습니다. 사이트는 이 폴더의 `Cream-NoBag.glb`(모델, 텍스처, Idle·Walk 동작)를 불러오고, 나머지 파일(설명서 `README.txt`, 미리보기 영상·그림, 연결 예제 `Cream-NoBag.mjs`·`index.html`)은 참고용입니다. 개발 서버를 켠 상태에서 `/assets/characters/cream-nobag/index.html`을 열면 원래 예제 화면도 볼 수 있습니다.
+
+이전 3D 시안은 별도 파일 `profile-page/planning/references/character-glb-compare.html`을 더블클릭해 비교합니다. 시안 파일은 이 저장소에 포함되지 않으며 2D 사이트 실행에도 필요하지 않습니다.
