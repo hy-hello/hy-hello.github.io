@@ -7,7 +7,7 @@
 - Vite + React 19를 사용합니다. 화면은 `src/App.jsx`, 스타일은 `src/index.css`, 버튼과 제목은 `profile.json`의 `ui`에서 관리합니다.
 - 번역은 `en`과 `ko`를 함께 작성하고 `t(value)`로 표시합니다. 공통 값은 문자열로 둡니다. 언어 버튼으로 고른 값만 저장하고 주소에서는 `lang`만 제거합니다.
 - 코드 변경 후 `npm run lint`와 `npm run build`를 실행합니다. 화면은 375px부터 넓은 화면까지 두 언어로 확인하고 새로고침 후 언어 유지와 콘솔 오류도 점검합니다.
-- 3D 시안은 사이트에 넣지 않습니다. 향후 three, React Three Fiber 9, drei 10과 MeshoptDecoder를 사용합니다.
+- 캐릭터는 선정한 3안만 `public/models/character.glb`로 사용합니다. 나머지 시안은 사이트에 넣지 않습니다. 3D는 three, React Three Fiber 9와 MeshoptDecoder를 사용하며 필요하면 drei 10을 추가합니다.
 
 ## 공개 범위
 
