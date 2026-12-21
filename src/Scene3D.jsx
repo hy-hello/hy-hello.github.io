@@ -1,58 +1,117 @@
 import { Component, Suspense, useLayoutEffect, useRef } from 'react'
-import { Canvas, useFrame, useLoader } from '@react-three/fiber'
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
+import { EffectComposer, DepthOfField } from '@react-three/postprocessing'
+import { Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { scroll } from './scroll.js'
 
-// Intro scene: the chosen character (draft 3) stands on a cream island, with a few basic
-// shapes in the site's three colors around it. The character keeps its own colors and
-// texture; it has no skeleton yet, so it only turns gently until it is rigged.
-const CHARACTER_URL = `${import.meta.env.BASE_URL}models/character.glb`
-// the model is about 1.17 units tall with its feet at y = 0
-const COLORS = {
-  pink: '#f4a6c0',
-  pinkLight: '#f9cddb',
-  ink: '#3e3a52',
-  inkLight: '#7d7896',
-  cream: '#fff6ee',
-  creamDark: '#f6e2d0',
+// v2 scene: the bust (draft 1) fills the screen behind the page. Scrolling moves the camera
+// between a few fixed shots, like a film camera on a track. The model keeps its own colors.
+const MODEL_URL = `${import.meta.env.BASE_URL}models/bust.glb`
+const BG = '#fff6ee'
+
+// Camera shots, in model units (the bust is about 0.87 tall, bottom of the bust at y = 0).
+// pos = camera position, look = point the camera looks at, focus = point kept sharp,
+// blur = depth-of-field strength (0 = everything sharp).
+const SHOTS = [
+  // 0 first screen: front, head and shoulders
+  { pos: [0, 0.5, 1.85], look: [0, 0.45, 0], focus: [0, 0.6, 0.2], blur: 0 },
+  // 1 experience: close from the side, face on the left half, the rest out of focus
+  { pos: [-0.5, 0.68, 0.62], look: [0.22, 0.6, 0.05], focus: [-0.08, 0.62, 0.16], blur: 6 },
+  // 2 end of experience: drift down toward the chin
+  { pos: [-0.44, 0.6, 0.62], look: [0.24, 0.54, 0.05], focus: [-0.06, 0.55, 0.16], blur: 6 },
+  // 3 works: character on the left third
+  { pos: [0.5, 0.58, 1.6], look: [0.36, 0.52, 0], focus: [0, 0.6, 0.2], blur: 0 },
+  // 4 end of works
+  { pos: [0.58, 0.58, 1.7], look: [0.42, 0.52, 0], focus: [0, 0.6, 0.2], blur: 0 },
+]
+
+const tmpA = new Vector3()
+const tmpB = new Vector3()
+
+function lerpShot(t, out) {
+  const i = Math.min(SHOTS.length - 2, Math.max(0, Math.floor(t)))
+  const f = Math.min(1, Math.max(0, t - i))
+  // ease in and out so each move starts and stops softly
+  const e = f * f * (3 - 2 * f)
+  const a = SHOTS[i]
+  const b = SHOTS[i + 1]
+  out.pos.set(...a.pos).lerp(tmpA.set(...b.pos), e)
+  out.look.set(...a.look).lerp(tmpB.set(...b.look), e)
+  out.focus.set(...a.focus).lerp(tmpB.set(...b.focus), e)
+  out.blur = a.blur + (b.blur - a.blur) * e
+  return out
 }
 
-function Floating({ children, speed = 1, offset = 0, still, ...props }) {
-  const ref = useRef()
-  useFrame(({ clock }) => {
-    if (still || !ref.current) return
-    const t = clock.elapsedTime * speed + offset
-    ref.current.position.y = props.position[1] + Math.sin(t) * 0.12
-    ref.current.rotation.y = t * 0.4
-  })
-  return (
-    <group ref={ref} {...props}>
-      {children}
-    </group>
-  )
-}
-
-function Character({ still }) {
-  // the file is meshopt-compressed, so the loader needs the decoder
-  const gltf = useLoader(GLTFLoader, CHARACTER_URL, (loader) => loader.setMeshoptDecoder(MeshoptDecoder))
+function Bust({ still }) {
+  const gltf = useLoader(GLTFLoader, MODEL_URL, (loader) => loader.setMeshoptDecoder(MeshoptDecoder))
   const ref = useRef()
   useLayoutEffect(() => {
     gltf.scene.traverse((o) => {
-      if (o.isMesh) o.castShadow = true
+      if (o.isMesh) o.frustumCulled = false
     })
   }, [gltf])
   useFrame(({ clock }) => {
     if (still || !ref.current) return
-    ref.current.rotation.y = Math.sin(clock.elapsedTime * 0.5) * 0.35
+    // a slow breath so the figure never looks frozen
+    const s = clock.elapsedTime
+    ref.current.rotation.y = Math.sin(s * 0.35) * 0.04
+    ref.current.position.y = Math.sin(s * 0.9) * 0.003
   })
   return (
-    <group ref={ref} position={[0, -0.9, 0.2]} scale={1.9}>
+    <group ref={ref}>
       <primitive object={gltf.scene} />
     </group>
   )
 }
 
-// if the model fails to load, keep the rest of the scene
+// working values for the camera, kept between frames (there is one scene per page)
+const rig = {
+  cur: { pos: new Vector3(), look: new Vector3(), focus: new Vector3(), blur: 0 },
+  goal: { pos: new Vector3(), look: new Vector3(), focus: new Vector3(), blur: 0 },
+  first: true,
+}
+
+function CameraRig({ still, dofRef }) {
+  const { camera, size } = useThree()
+  useFrame((_, dt) => {
+    const { cur, goal } = rig
+    lerpShot(scroll.t, goal)
+    // tall (phone) screens see more top to bottom: come slightly closer and aim a little
+    // higher so the cut-off base of the bust stays below the screen, and keep the face centered
+    const aspect = size.width / size.height
+    if (aspect < 1) {
+      goal.pos.sub(goal.look).multiplyScalar(0.92).add(goal.look)
+      goal.look.x *= 0.3
+      goal.pos.x *= 0.6
+      goal.look.y += 0.05
+      goal.pos.y += 0.05
+    }
+    if (rig.first || still) {
+      cur.pos.copy(goal.pos)
+      cur.look.copy(goal.look)
+      cur.focus.copy(goal.focus)
+      cur.blur = goal.blur
+      rig.first = false
+    } else {
+      const k = 1 - Math.exp(-dt * 4)
+      cur.pos.lerp(goal.pos, k)
+      cur.look.lerp(goal.look, k)
+      cur.focus.lerp(goal.focus, k)
+      cur.blur += (goal.blur - cur.blur) * k
+    }
+    camera.position.copy(cur.pos)
+    camera.lookAt(cur.look)
+    const dof = dofRef.current
+    if (dof) {
+      dof.bokehScale = cur.blur
+      dof.target = cur.focus
+    }
+  })
+  return null
+}
+
 class Optional extends Component {
   state = { failed: false }
   static getDerivedStateFromError() {
@@ -63,71 +122,24 @@ class Optional extends Component {
   }
 }
 
-function Shapes({ still }) {
-  return (
-    <>
-      {/* ground: a soft cream disc */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.9, 0]} receiveShadow>
-        <circleGeometry args={[2.4, 64]} />
-        <meshStandardMaterial color={COLORS.creamDark} roughness={1} />
-      </mesh>
-
-      <Floating position={[-1.1, 0.7, -1]} still={still}>
-        <mesh castShadow>
-          <sphereGeometry args={[0.4, 48, 48]} />
-          <meshStandardMaterial color={COLORS.pink} roughness={0.5} />
-        </mesh>
-      </Floating>
-
-      <Floating position={[-1.6, -0.4, 0.2]} speed={0.8} offset={1.5} still={still}>
-        <mesh castShadow>
-          <boxGeometry args={[0.5, 0.5, 0.5]} />
-          <meshStandardMaterial color={COLORS.inkLight} roughness={0.6} />
-        </mesh>
-      </Floating>
-
-      <Floating position={[1.3, 0.6, -0.8]} speed={1.2} offset={3} still={still}>
-        <mesh castShadow rotation={[Math.PI / 2.4, 0, 0]}>
-          <torusGeometry args={[0.38, 0.16, 24, 48]} />
-          <meshStandardMaterial color={COLORS.pinkLight} roughness={0.5} />
-        </mesh>
-      </Floating>
-
-      <Floating position={[1.4, -0.55, 0.7]} speed={0.9} offset={4.5} still={still}>
-        <mesh castShadow>
-          <coneGeometry args={[0.3, 0.6, 32]} />
-          <meshStandardMaterial color={COLORS.ink} roughness={0.7} />
-        </mesh>
-      </Floating>
-    </>
-  )
-}
-
 export default function Scene3D() {
-  // "reduce motion" in the OS settings: draw one still frame, no looping animation
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const dofRef = useRef(null)
   return (
-    <Canvas
-      shadows="percentage"
-      dpr={[1, 2]}
-      frameloop={still ? 'demand' : 'always'}
-      camera={{ position: [0, 1.3, 5.4], fov: 40 }}
-      onCreated={({ camera }) => camera.lookAt(0, 0.1, 0)}
-    >
-      <color attach="background" args={[COLORS.cream]} />
-      <hemisphereLight args={[COLORS.cream, COLORS.pinkLight, 1.6]} />
-      <directionalLight
-        position={[2, 5, 5]}
-        intensity={1.6}
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-      />
-      <Shapes still={still} />
+    <Canvas dpr={[1, 2]} camera={{ position: [0, 0.5, 1.85], fov: 30, near: 0.01, far: 20 }}>
+      <color attach="background" args={[BG]} />
+      <hemisphereLight args={['#ffffff', '#f6e2d0', 1.4]} />
+      <directionalLight position={[1.2, 1.8, 2]} intensity={2.2} />
+      <directionalLight position={[-1.5, 1, -1]} intensity={0.8} color="#f9cddb" />
       <Optional>
         <Suspense fallback={null}>
-          <Character still={still} />
+          <Bust still={still} />
         </Suspense>
       </Optional>
+      <CameraRig still={still} dofRef={dofRef} />
+      <EffectComposer multisampling={0}>
+        <DepthOfField ref={dofRef} focusRange={0.05} bokehScale={0} />
+      </EffectComposer>
     </Canvas>
   )
 }

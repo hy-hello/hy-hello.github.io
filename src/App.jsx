@@ -1,8 +1,9 @@
-import { Component, Suspense, lazy, useEffect, useState } from 'react'
+import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import profile from './data/profile.json'
 import timeline from './data/timeline.json'
 import projects from './data/projects.json'
 import interests from './data/interests.json'
+import { measure, scroll } from './scroll.js'
 
 // All content lives in src/data/*.json. Text that differs by language is written as
 // { "en": "...", "ko": "..." }; anything else (dates, links, tool names) is a plain value.
@@ -22,7 +23,7 @@ function initialLang() {
   return 'en'
 }
 
-// The 3D scene is decorative and loads separately, so every word on the page is readable
+// The 3D scene sits behind the page and loads separately, so every word is readable
 // before it arrives, and stays readable if WebGL is missing or the scene fails.
 const Scene3D = lazy(() => import('./Scene3D.jsx'))
 
@@ -45,11 +46,11 @@ class SceneBoundary extends Component {
   }
 }
 
-function Stage() {
+function Backdrop() {
   const [ok] = useState(hasWebGL)
   if (!ok) return null
   return (
-    <div className="stage" aria-hidden="true">
+    <div className="backdrop" aria-hidden="true">
       <SceneBoundary>
         <Suspense fallback={null}>
           <Scene3D />
@@ -62,29 +63,38 @@ function Stage() {
 // a stable React key for a value that may be a plain string or { en, ko }
 const keyOf = (v) => (v && typeof v === 'object' ? v.en : String(v))
 
-function Section({ id, title, children }) {
-  return (
-    <section id={id} className="section" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{title}</h2>
-      {children}
-    </section>
-  )
+// fade a block in the first time it scrolls into view
+function useReveal() {
+  useEffect(() => {
+    const els = document.querySelectorAll('.reveal')
+    if (!('IntersectionObserver' in window)) {
+      els.forEach((el) => el.classList.add('shown'))
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('shown')
+            io.unobserve(e.target)
+          }
+        })
+      },
+      { rootMargin: '0px 0px -15% 0px' },
+    )
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [])
 }
 
-function Links({ t }) {
+function GitHubIcon() {
   return (
-    <ul className="links">
-      {profile.links.map((l) => (
-        <li key={l.href}>
-          <a href={l.href} target="_blank" rel="noreferrer">
-            {l.label}
-          </a>
-        </li>
-      ))}
-      <li>
-        <a href={`mailto:${profile.email}`}>{t(profile.ui.email)}</a>
-      </li>
-    </ul>
+    <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"
+      />
+    </svg>
   )
 }
 
@@ -92,10 +102,54 @@ export default function App() {
   const [lang, setLang] = useState(initialLang)
   const t = (value) => (value && typeof value === 'object' ? value[lang] ?? value.en : value)
   const period = (item) => `${item.start} – ${item.end ?? t(profile.ui.present)}`
+  const heroRef = useRef(null)
+  const resumeRef = useRef(null)
+  const worksRef = useRef(null)
+  const trackRef = useRef(null)
+  const [progress, setProgress] = useState(0)
 
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
+
+  useReveal()
+
+  // Scroll drives two things: the camera (through scroll.t) and, on wide screens, the
+  // sideways slide of the work cards.
+  useEffect(() => {
+    let frame = 0
+    function update() {
+      frame = 0
+      if (!heroRef.current || !resumeRef.current || !worksRef.current) return
+      scroll.t = measure(heroRef.current, resumeRef.current, worksRef.current)
+      const w = Math.min(1, Math.max(0, scroll.t - 3))
+      setProgress(w)
+      const track = trackRef.current
+      if (track) {
+        const wide = window.matchMedia('(min-width: 900px)').matches
+        const shift = wide ? Math.max(0, track.scrollWidth - window.innerWidth) * w : 0
+        track.style.transform = wide ? `translate3d(${-shift}px, 0, 0)` : ''
+        // once the dark cards slide under the "Works" title, switch it to light text
+        const first = track.firstElementChild
+        const title = worksRef.current.querySelector('.works-title')
+        if (first && title) {
+          const under = wide && first.getBoundingClientRect().left < title.getBoundingClientRect().right
+          title.classList.toggle('on-dark', under)
+        }
+      }
+    }
+    function onScroll() {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [])
 
   const other = lang === 'en' ? 'ko' : 'en'
 
@@ -115,84 +169,187 @@ export default function App() {
     }
   }
 
+  const github = profile.links.find((l) => /github/i.test(l.href))
+  const cards = [
+    ...projects.map((p) => ({ kind: 'project', key: `p-${p.start}-${keyOf(p.name)}`, item: p })),
+    { kind: 'interests', key: 'interests' },
+    { kind: 'contact', key: 'contact' },
+  ]
+
   return (
-    <main className="page">
+    <>
+      <Backdrop />
+      <div className="grain" aria-hidden="true" />
+
       <div className="topbar">
+        {github && (
+          <a className="icon-btn" href={github.href} target="_blank" rel="noreferrer" aria-label="GitHub">
+            <GitHubIcon />
+          </a>
+        )}
         <button type="button" className="lang-toggle" onClick={switchLang} title={t(profile.ui.switchLabel)}>
           <span lang={other}>{t(profile.ui.switchTo)}</span>
         </button>
       </div>
 
-      <header id="intro" className="intro">
-        <Stage />
-        <p className="hello">{t(profile.hello)}</p>
-        <h1>{t(profile.name)}</h1>
-        <p className="headline">{t(profile.headline)}</p>
-        <p className="subtitle">{t(profile.subtitle)}</p>
-        <Links t={t} />
-      </header>
+      <main>
+        <header id="intro" className="hero" ref={heroRef}>
+          <span className="mark tl" aria-hidden="true">+</span>
+          <span className="mark tr" aria-hidden="true">+</span>
+          <span className="mark bl" aria-hidden="true">+</span>
+          <span className="mark br" aria-hidden="true">+</span>
 
-      <Section id="experience" title={t(profile.ui.experience)}>
-        <ol className="timeline">
-          {timeline.map((item) => (
-            <li key={`${item.start}-${keyOf(item.org)}`} className="card">
-              <p className="meta">{period(item)}</p>
-              <h3>{t(item.org)}</h3>
-              <p className="role">{t(item.role)}</p>
-              <p>{t(item.summary)}</p>
-            </li>
-          ))}
-        </ol>
-      </Section>
+          <div className="meta meta-tl">
+            <span className="meta-name">{t(profile.name)}</span>
+            <span className="meta-caps">{t(profile.headline)}</span>
+          </div>
+          <div className="meta meta-caps meta-tr">{t(profile.ui.portfolio)}</div>
+          <div className="meta meta-caps meta-bl">{interests.fields.map((f) => t(f.name)).join(' · ')}</div>
+          <div className="meta meta-caps meta-right">{t(profile.hello)}</div>
 
-      <Section id="projects" title={t(profile.ui.projects)}>
-        <ul className="cards">
-          {projects.map((p) => (
-            <li key={`${p.start}-${keyOf(p.name)}`} className="card">
-              <p className="meta">{period(p)}</p>
-              <h3>{p.link ? <a href={p.link} target="_blank" rel="noreferrer">{t(p.name)}</a> : t(p.name)}</h3>
-              <p className="role">{t(p.role)}</p>
-              <p>{t(p.summary)}</p>
-              <ul className="tags" aria-label={t(profile.ui.tools)}>
-                {p.tools.map((tool) => (
-                  <li key={keyOf(tool)}>{t(tool)}</li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      </Section>
+          <div className="about">
+            <h1 className="about-title">{t(profile.ui.aboutTitle)}</h1>
+            <p className="about-body">{t(profile.subtitle)}</p>
+            <ul className="about-links">
+              {profile.links.map((l) => (
+                <li key={l.href}>
+                  <a href={l.href} target="_blank" rel="noreferrer">
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a href={`mailto:${profile.email}`}>{t(profile.ui.email)}</a>
+              </li>
+            </ul>
+          </div>
 
-      <Section id="interests" title={t(profile.ui.interests)}>
-        <ul className="cards">
-          {interests.fields.map((f) => (
-            <li key={keyOf(f.name)} className="card">
-              <h3>{t(f.name)}</h3>
-              <p>{t(f.text)}</p>
-            </li>
-          ))}
-        </ul>
-        <h3 className="sub">{t(profile.ui.learning)}</h3>
-        <p>{t(interests.learning)}</p>
-        <h3 className="sub">{t(profile.ui.tools)}</h3>
-        <ul className="tags">
-          {interests.tools.map((tool) => (
-            <li key={keyOf(tool)}>{t(tool)}</li>
-          ))}
-        </ul>
-      </Section>
+          <div className="scroll-cue" aria-hidden="true">
+            <span className="scroll-cue-label">{t(profile.ui.scroll)}</span>
+            <span className="scroll-cue-line" />
+          </div>
+        </header>
 
-      <Section id="contact" title={t(profile.ui.contact)}>
-        <p>{t(profile.contactNote)}</p>
-        <p>
-          <a className="button" href={`mailto:${profile.email}`}>
-            {profile.email}
-          </a>
-        </p>
-        <Links t={t} />
-      </Section>
+        <section id="experience" className="resume" ref={resumeRef} aria-labelledby="experience-title">
+          <div className="resume-col">
+            <h2 id="experience-title" className="resume-title reveal">
+              {t(profile.ui.experience)}
+            </h2>
+            <ol className="tl">
+              {timeline.map((item) => (
+                <li key={`${item.start}-${keyOf(item.org)}`} className="tl-item reveal">
+                  <span className="tl-dot" aria-hidden="true" />
+                  <div className="tl-period">{period(item)}</div>
+                  <h3 className="tl-place">{t(item.org)}</h3>
+                  <div className="tl-role">{t(item.role)}</div>
+                  <ul className="tl-points">
+                    <li>{t(item.summary)}</li>
+                  </ul>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
-      <footer className="footer">© 2026 {t(profile.name)}</footer>
-    </main>
+        <section
+          id="projects"
+          className="works"
+          ref={worksRef}
+          aria-labelledby="works-title"
+          style={{ '--cards': cards.length }}
+        >
+          <div className="works-stick">
+            <h2 id="works-title" className="works-title">
+              {t(profile.ui.works)}
+            </h2>
+            <div className="works-track" ref={trackRef}>
+              {cards.map((c, i) => (
+                <article key={c.key} className="wk-card" id={c.kind === 'contact' ? 'contact' : c.kind === 'interests' ? 'interests' : undefined}>
+                  <span className="wk-no">{String(i + 1).padStart(2, '0')}</span>
+
+                  {c.kind === 'project' && (
+                    <>
+                      <h3 className="wk-title">
+                        {c.item.link ? (
+                          <a href={c.item.link} target="_blank" rel="noreferrer">
+                            {t(c.item.name)}
+                          </a>
+                        ) : (
+                          t(c.item.name)
+                        )}
+                      </h3>
+                      <span className="wk-tagline">{t(c.item.role)}</span>
+                      <p className="wk-text">{t(c.item.summary)}</p>
+                      <ul className="wk-lines">
+                        {c.item.tools.map((tool) => (
+                          <li key={keyOf(tool)}>
+                            <span className="wk-line-name">{t(tool)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="wk-foot">
+                        <span className="wk-foot-label">{t(profile.ui.period)}</span>
+                        <span className="wk-foot-val">{period(c.item)}</span>
+                      </p>
+                    </>
+                  )}
+
+                  {c.kind === 'interests' && (
+                    <>
+                      <h3 className="wk-title">{t(profile.ui.interests)}</h3>
+                      <span className="wk-tagline">{t(profile.ui.learning)}</span>
+                      <p className="wk-text">{t(interests.learning)}</p>
+                      <ul className="wk-lines">
+                        {interests.fields.map((f) => (
+                          <li key={keyOf(f.name)}>
+                            <span className="wk-line-name">{t(f.name)}</span>
+                            <span className="wk-line-note">{t(f.text)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="wk-foot">
+                        <span className="wk-foot-label">{t(profile.ui.tools)}</span>
+                        <span className="wk-foot-val">{interests.tools.map((tool) => t(tool)).join(' · ')}</span>
+                      </p>
+                    </>
+                  )}
+
+                  {c.kind === 'contact' && (
+                    <>
+                      <h3 className="wk-title">{t(profile.ui.contact)}</h3>
+                      <span className="wk-tagline">{t(profile.contactNote)}</span>
+                      <ul className="wk-lines">
+                        <li>
+                          <a className="wk-line-name" href={`mailto:${profile.email}`}>
+                            {profile.email}
+                          </a>
+                          <span className="wk-line-accent">{t(profile.ui.email)}</span>
+                        </li>
+                        {profile.links.map((l) => (
+                          <li key={l.href}>
+                            <a className="wk-line-name" href={l.href} target="_blank" rel="noreferrer">
+                              {l.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="wk-foot">
+                        <span className="wk-foot-val">© 2026 {t(profile.name)}</span>
+                      </p>
+                    </>
+                  )}
+                </article>
+              ))}
+            </div>
+            <div className="works-progress" aria-hidden="true">
+              <span style={{ transform: `scaleX(${Math.max(0.2, progress)})` }} />
+            </div>
+            <span className="works-keep" aria-hidden="true" style={{ opacity: progress > 0.95 ? 0 : 1 }}>
+              {t(profile.ui.keepScrolling)}
+            </span>
+          </div>
+        </section>
+      </main>
+    </>
   )
 }
