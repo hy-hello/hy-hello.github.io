@@ -144,8 +144,8 @@
         panels.forEach((p, i) => {
           const q = new URLSearchParams({ bg: p.dataset.bg, embed: '1' })
           if (lang) q.set('lang', lang)
-          frames[i].src = `/?${q}`
-          p.querySelector('.label a').href = `/?bg=${p.dataset.bg}${lang ? `&lang=${lang}` : ''}`
+          frames[i].src = `./?${q}`
+          p.querySelector('.label a').href = `./?bg=${p.dataset.bg}${lang ? `&lang=${lang}` : ''}`
         })
         langButtons.forEach((b) => b.classList.toggle('on', b.dataset.lang === lang))
       }
