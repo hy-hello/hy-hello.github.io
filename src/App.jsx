@@ -106,6 +106,7 @@ export default function App() {
   const resumeRef = useRef(null)
   const worksRef = useRef(null)
   const trackRef = useRef(null)
+  const paneRef = useRef(null)
   const [progress, setProgress] = useState(0)
 
   useEffect(() => {
@@ -124,12 +125,24 @@ export default function App() {
       scroll.t = measure(heroRef.current, resumeRef.current, worksRef.current)
       const w = Math.min(1, Math.max(0, scroll.t - 3))
       setProgress(w)
+      // Wide screens: once the camera has finished at her feet, the card pane slides in from
+      // the right (instead of rising from below) and the "Works" title fades in.
+      const wide = window.matchMedia('(min-width: 900px)').matches
+      const pane = paneRef.current
+      const title = worksRef.current.querySelector('.works-title')
+      if (pane && title) {
+        const e = Math.min(1, Math.max(0, scroll.t - 2))
+        const slide = e * e * (3 - 2 * e)
+        const fade = Math.min(1, Math.max(0, (e - 0.5) / 0.5))
+        pane.style.transform = wide ? `translate3d(${(1 - slide) * 100}%, 0, 0)` : ''
+        pane.style.visibility = wide ? (e === 0 ? 'hidden' : 'visible') : ''
+        title.style.opacity = wide ? String(fade) : ''
+      }
       const track = trackRef.current
       if (track) {
         // Wide screens: the cards live in the right pane, one card fills it at a time. Each
         // card holds still for a while, then the next one slides in, so a card is never
         // left half-shown. The character in the left pane is never covered.
-        const wide = window.matchMedia('(min-width: 900px)').matches
         const n = track.children.length
         let index = 0
         if (wide && n > 1) {
@@ -240,14 +253,16 @@ export default function App() {
             </h2>
             <ol className="tl">
               {timeline.map((item) => (
-                <li key={`${item.start}-${keyOf(item.org)}`} className="tl-item reveal">
+                <li key={`${item.start}-${keyOf(item.org)}`} className="tl-item">
                   <span className="tl-dot" aria-hidden="true" />
-                  <div className="tl-period">{period(item)}</div>
-                  <h3 className="tl-place">{t(item.org)}</h3>
-                  <div className="tl-role">{t(item.role)}</div>
-                  <ul className="tl-points">
-                    <li>{t(item.summary)}</li>
-                  </ul>
+                  <div className="tl-body blur-behind reveal">
+                    <div className="tl-period">{period(item)}</div>
+                    <h3 className="tl-place">{t(item.org)}</h3>
+                    <div className="tl-role">{t(item.role)}</div>
+                    <ul className="tl-points">
+                      <li>{t(item.summary)}</li>
+                    </ul>
+                  </div>
                 </li>
               ))}
             </ol>
@@ -265,7 +280,7 @@ export default function App() {
             <h2 id="works-title" className="works-title">
               {t(profile.ui.works)}
             </h2>
-            <div className="works-pane">
+            <div className="works-pane" ref={paneRef}>
               <div className="works-track" ref={trackRef}>
                 {cards.map((c, i) => (
                   <article key={c.key} className="wk-card" id={c.kind === 'contact' ? 'contact' : c.kind === 'interests' ? 'interests' : undefined}>
@@ -345,13 +360,13 @@ export default function App() {
                   </article>
                 ))}
               </div>
+              <div className="works-progress" aria-hidden="true">
+                <span style={{ transform: `scaleX(${Math.max(0.2, progress)})` }} />
+              </div>
+              <span className="works-keep" aria-hidden="true" style={{ opacity: progress > 0.95 ? 0 : 1 }}>
+                {t(profile.ui.keepScrolling)}
+              </span>
             </div>
-            <div className="works-progress" aria-hidden="true">
-              <span style={{ transform: `scaleX(${Math.max(0.2, progress)})` }} />
-            </div>
-            <span className="works-keep" aria-hidden="true" style={{ opacity: progress > 0.95 ? 0 : 1 }}>
-              {t(profile.ui.keepScrolling)}
-            </span>
           </div>
         </section>
       </main>

@@ -17,7 +17,6 @@
   /* same stops as the 3D background in Scene3D.jsx */
   --bg-gradient: linear-gradient(180deg, #fffdf3 0%, #fff6d6 55%, #ffefbf 100%);
   --glow: rgba(255, 250, 228, 0.92);
-  --veil: rgba(255, 252, 240, 0.66);
 
   --sans: 'Helvetica Neue', Pretendard, system-ui, -apple-system, sans-serif;
   --serif: 'Cormorant Upright', 'Gowun Batang', serif;
@@ -128,19 +127,23 @@ main { position: relative; z-index: 1; }
   position: absolute;
   left: 50%;
   bottom: 18vh;
-  width: min(660px, calc(100% - 48px));
+  width: calc(100% - 48px);
   transform: translateX(-50%);
   text-align: center;
 }
 .about { text-shadow: 0 0 18px var(--glow), 0 0 4px var(--glow); }
-/* same typeface as the company names in the experience list */
+/* same typeface as the company names in the experience list, always on one line:
+   the size follows the window width so the longest title still fits */
 .about-title {
-  font: 600 clamp(44px, 6.2vw, 104px)/1.05 var(--sans);
+  font: 600 min(104px, 6.2vw, calc((100vw - 48px) / 7.7))/1.1 var(--sans);
   letter-spacing: 0.01em;
+  white-space: nowrap;
   color: var(--ink);
 }
+:lang(ko) .about-title { font-size: min(88px, 5.8vw, calc((100vw - 48px) / 8.6)); letter-spacing: 0; }
 .about-body {
-  margin-top: 24px;
+  max-width: 660px;
+  margin: 24px auto 0;
   font: 500 clamp(15px, 1.05vw, 19px)/1.25 var(--serif);
   color: var(--ink);
 }
@@ -193,18 +196,13 @@ main { position: relative; z-index: 1; }
 
 /* ---------- experience ---------- */
 
-.resume { position: relative; }
-/* the right half is a frosted pane so the list reads clearly over the moving figure,
-   which stays in the middle of the left half */
+.resume { position: relative; overflow-x: clip; }
+/* text on the right half, the figure in the middle of the left half */
 .resume-col {
   position: relative;
   margin-left: 50%;
   width: 50%;
   padding: 178px clamp(56px, 7vw, 120px) 30vh;
-  background: var(--veil);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border-left: 1px solid var(--line);
 }
 .resume-col > * { max-width: 460px; }
 .resume-title {
@@ -246,6 +244,34 @@ main { position: relative; z-index: 1; }
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.9s ease, transform 0.9s ease; }
 .reveal.shown { opacity: 1; transform: none; }
 
+/* No panel: only the background right behind a block of text is blurred, fading out at
+   the edges, and it fades in with the text. The text itself carries the fade, not the
+   block, because a fading parent would stop the blur from seeing the 3D scene behind. */
+.blur-behind { position: relative; text-shadow: 0 0 6px var(--glow), 0 0 2px var(--glow); }
+.blur-behind::before {
+  content: '';
+  position: absolute;
+  inset: -40px -56px;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  -webkit-mask:
+    linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent),
+    linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent),
+    linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-composite: intersect;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.blur-behind.reveal { opacity: 1; transform: none; }
+.blur-behind.reveal > * { opacity: 0; transform: translateY(24px); transition: opacity 0.9s ease, transform 0.9s ease; }
+.blur-behind.shown::before { opacity: 1; }
+.blur-behind.shown > * { opacity: 1; transform: none; }
+
 /* ---------- works ---------- */
 
 .works { position: relative; height: calc((var(--cards) + 0.5) * 100vh); }
@@ -256,7 +282,8 @@ main { position: relative; z-index: 1; }
   overflow: hidden;
 }
 .works-title {
-  position: absolute;
+  position: fixed;
+  opacity: 0;
   top: 32px;
   left: 72px;
   z-index: 2;
@@ -264,15 +291,20 @@ main { position: relative; z-index: 1; }
   letter-spacing: 0.02em;
   text-shadow: 0 0 14px var(--glow);
 }
-/* left 35%: the character, never covered. Right 65%: one card at a time. */
+/* left 35%: the character, never covered. Right 65%: one card at a time. The pane is
+   pinned to the window and slides in from the right as the section arrives (App.jsx). */
 .works-pane {
-  position: absolute;
+  position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
+  z-index: 3;
   width: 65vw;
   overflow: hidden;
   background: var(--ink);
+  visibility: hidden;
+  transform: translate3d(100%, 0, 0);
+  will-change: transform;
 }
 .works-track {
   display: flex;
@@ -321,11 +353,10 @@ main { position: relative; z-index: 1; }
 
 .works-progress {
   position: absolute;
-  left: 50%;
+  left: 60px;
   bottom: 48px;
   width: 278px;
   height: 2px;
-  transform: translateX(-50%);
   background: var(--cream-line);
   z-index: 2;
 }
@@ -354,26 +385,31 @@ main { position: relative; z-index: 1; }
   .meta-tl { top: 56px; left: 24px; }
   .meta-tr { display: none; }
   .about { bottom: 15vh; }
+  /* phones: as large as fits on one line */
+  .about-title { font-size: min(64px, calc((100vw - 48px) / 7.7)); }
+  :lang(ko) .about-title { font-size: min(60px, calc((100vw - 48px) / 8.6)); }
 
   .resume { padding: 120px 24px 20vh; }
   .resume-col {
     margin-left: 32px;
     width: auto;
     padding: 28px 20px 8px 28px;
-    border-radius: 20px;
-    background: rgba(255, 252, 240, 0.8);
-    border-left: 0;
   }
   .resume-title { font-size: 40px; margin-bottom: 40px; }
   .tl::before { left: -18px; }
   .tl-dot { left: -23px; }
   .tl-item { min-height: 0; padding-bottom: 56px; }
   .tl-place { font-size: 20px; }
+  .blur-behind::before {
+    inset: -24px -20px -16px -16px;
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+  }
 
   .works { height: auto; }
   .works-stick { position: relative; height: auto; overflow: visible; background: var(--ink); }
-  .works-title { position: static; padding: 56px 24px 0; color: var(--bg); }
-  .works-pane { position: static; width: auto; overflow: visible; }
+  .works-title { position: static; opacity: 1; padding: 56px 24px 0; color: var(--bg); text-shadow: none; }
+  .works-pane { position: static; width: auto; overflow: visible; visibility: visible; transform: none; }
   .works-track { display: block; height: auto; transform: none !important; }
   .wk-card { height: auto; padding: 56px 40px 64px; border-left: 0; border-top: 1px solid var(--cream-line); }
   .wk-title { font-size: 28px; }
@@ -384,6 +420,6 @@ main { position: relative; z-index: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; transition: none; }
+  .reveal, .blur-behind.reveal > *, .blur-behind::before { opacity: 1; transform: none; transition: none; }
   .scroll-cue-line::after { animation: none; }
 }
