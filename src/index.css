@@ -400,18 +400,27 @@ main { position: relative; z-index: 1; }
   .tl-dot { left: -23px; }
   .tl-item { min-height: 0; padding-bottom: 56px; }
   .tl-place { font-size: 20px; }
+  /* phones: the glow around the letters smeared the small lines, so the text sits sharp on
+     a soft cream card instead (the 3D figure still shows faintly through it) */
+  .blur-behind { text-shadow: none; }
   .blur-behind::before {
-    inset: -24px -20px -16px -16px;
-    -webkit-backdrop-filter: blur(22px);
-    backdrop-filter: blur(22px);
+    inset: -14px -14px -14px -12px;
+    border-radius: 14px;
+    background: rgba(255, 251, 238, 0.8);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    -webkit-mask: none;
+    mask: none;
   }
 
-  .works { height: auto; }
-  .works-stick { position: relative; height: auto; overflow: visible; background: var(--ink); }
-  .works-title { position: static; opacity: 1; padding: 56px 24px 0; color: var(--bg); text-shadow: none; }
-  .works-pane { position: static; width: auto; overflow: visible; visibility: visible; transform: none; }
-  .works-track { display: block; height: auto; transform: none !important; }
-  .wk-card { height: auto; padding: 56px 40px 64px; border-left: 0; border-top: 1px solid var(--cream-line); }
+  /* phones: like the side-by-side split on wide screens, but stacked. The card pane rises
+     from the bottom and fills the lower 58% of the screen; the cards scroll up inside it
+     (App.jsx). She stays in the top 42% (PHONE_TOP in Scene3D.jsx uses the same split). */
+  .works-title { top: 20px; left: 24px; font-size: 28px; }
+  .works-pane { top: 42%; left: 0; width: auto; transform: translate3d(0, 100%, 0); }
+  .works-track { display: block; height: auto; }
+  .wk-card { height: auto; padding: 36px 28px 44px; border-left: 0; border-top: 1px solid var(--cream-line); }
+  .wk-card:first-child { border-top: 0; }
   .wk-title { font-size: 28px; }
   .wk-lines { margin-top: 32px; }
   .wk-lines li { flex-direction: column; gap: 6px; }

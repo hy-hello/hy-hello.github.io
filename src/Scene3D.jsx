@@ -49,18 +49,26 @@ const DEG = Math.PI / 180
 //   x     where she stands on screen, from -1 (left edge) to 1 (right edge). -0.5 is the
 //         middle of the left half; -0.65 the middle of the left 35% pane next to the cards
 //   blur  depth-of-field strength (0 = everything sharp)
+//   split narrow screens only: 1 = the card pane covers the bottom of the screen, so she is
+//         pulled back and shown whole in the middle of the top part (see PHONE_TOP)
 //   ease  soften the start and end of the move into this key
 const KEYS = [
-  { t: 0, y: 0.8, az: 0, d: 2.3, lift: 0.04, x: 0, blur: 0 }, // first screen
-  { t: 1, y: 1.0, az: -60, d: 0.62, lift: 0.03, x: -0.5, blur: 4, ease: true }, // face
-  { t: 1.25, y: 0.8, az: -30, d: 0.86, lift: 0.06, x: -0.5, blur: 4 }, // shoulders and chest
-  { t: 1.5, y: 0.56, az: 5, d: 0.92, lift: 0.08, x: -0.5, blur: 4 }, // waist and hands
-  { t: 1.75, y: 0.3, az: 40, d: 0.9, lift: 0.14, x: -0.5, blur: 4 }, // knees
-  { t: 2, y: 0.08, az: 70, d: 0.82, lift: 0.24, x: -0.5, blur: 4 }, // feet
-  { t: 3, y: 0.6, az: 14, d: 2.9, lift: 0.12, x: -0.647, blur: 0, ease: true }, // works: whole figure
-  { t: 4, y: 0.6, az: 26, d: 2.9, lift: 0.12, x: -0.647, blur: 0 }, // end of works
+  { t: 0, y: 0.8, az: 0, d: 2.3, lift: 0.04, x: 0, blur: 0, split: 0 }, // first screen
+  { t: 1, y: 1.0, az: -60, d: 0.62, lift: 0.03, x: -0.5, blur: 4, split: 0, ease: true }, // face
+  { t: 1.25, y: 0.8, az: -30, d: 0.86, lift: 0.06, x: -0.5, blur: 4, split: 0 }, // shoulders and chest
+  { t: 1.5, y: 0.56, az: 5, d: 0.92, lift: 0.08, x: -0.5, blur: 4, split: 0 }, // waist and hands
+  { t: 1.75, y: 0.3, az: 40, d: 0.9, lift: 0.14, x: -0.5, blur: 4, split: 0 }, // knees
+  { t: 2, y: 0.08, az: 70, d: 0.82, lift: 0.24, x: -0.5, blur: 4, split: 0 }, // feet
+  { t: 3, y: 0.6, az: 14, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1, ease: true }, // works: whole figure
+  { t: 4, y: 0.6, az: 26, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1 }, // end of works
 ]
-const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur']
+const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split']
+// Narrow screens stack the works section: the card pane fills the bottom 58% of the screen
+// (index.css) and she stands in the middle of the top 42%, drawn about 80% as tall as it
+const NARROW = window.matchMedia('(max-width: 899px)')
+const PHONE_TOP = 0.42
+const TAN = Math.tan((FOV / 2) * DEG)
+const SPLIT_D = 1.17 / (0.8 * PHONE_TOP * 2 * TAN)
 
 function keyAt(t, out) {
   let i = 0
@@ -76,20 +84,27 @@ function keyAt(t, out) {
 const UP = new Vector3(0, 1, 0)
 const tmpDir = new Vector3()
 const tmpRight = new Vector3()
+const tmpUp = new Vector3()
 
 // turn a key into a camera position, a point to look at and a point to keep in focus
-function place(key, aspect, shot) {
+function place(key, aspect, narrow, shot) {
   const az = key.az * DEG
+  const split = narrow ? key.split : 0
+  const d = key.d + (SPLIT_D - key.d) * split
   shot.focus.set(0, key.y, 0)
-  shot.pos.set(Math.sin(az) * key.d, key.y + key.lift, Math.cos(az) * key.d)
+  shot.pos.set(Math.sin(az) * d, key.y + key.lift, Math.cos(az) * d)
   tmpDir.copy(shot.focus).sub(shot.pos).normalize()
   tmpRight.crossVectors(tmpDir, UP).normalize()
   // aiming to the right of her moves her to the left of the screen; this offset puts her
   // center at screen position x for the current window shape. Tall (phone) screens keep
-  // her near the middle, since the text there sits on cards of its own.
-  const x = aspect < 1 ? key.x * 0.15 : key.x
-  const side = -x * Math.tan((FOV / 2) * DEG) * aspect
-  shot.look.copy(shot.focus).addScaledVector(tmpRight, side * key.d)
+  // her near the middle, since the text there sits on cards of its own; in the stacked
+  // works section she is exactly in the middle.
+  const x = (aspect < 1 ? key.x * 0.15 : key.x) * (1 - split)
+  const side = -x * TAN * aspect
+  shot.look.copy(shot.focus).addScaledVector(tmpRight, side * d)
+  // aiming below her moves her up the screen: to the middle of the top part when stacked
+  tmpUp.crossVectors(tmpRight, tmpDir)
+  shot.look.addScaledVector(tmpUp, -(1 - PHONE_TOP) * TAN * d * split)
   // keep the side of her that faces the camera sharp, not the middle of her body
   shot.focus.addScaledVector(tmpDir, -0.1)
   shot.blur = key.blur
@@ -213,7 +228,7 @@ function CameraRig({ still, dofRef }) {
   useFrame((_, dt) => {
     const { key, goal, cur } = rig
     keyAt(scroll.t, key)
-    place(key, size.width / size.height, goal)
+    place(key, size.width / size.height, NARROW.matches, goal)
     if (rig.first || still) {
       cur.pos.copy(goal.pos)
       cur.look.copy(goal.look)

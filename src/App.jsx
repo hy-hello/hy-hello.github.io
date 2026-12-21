@@ -115,43 +115,53 @@ export default function App() {
 
   useReveal()
 
-  // Scroll drives two things: the camera (through scroll.t) and, on wide screens, the
-  // sideways slide of the work cards.
+  // Scroll drives two things: the camera (through scroll.t) and the work cards (sideways on
+  // wide screens, upward inside the bottom pane on narrow ones).
   useEffect(() => {
     let frame = 0
     function update() {
       frame = 0
       if (!heroRef.current || !resumeRef.current || !worksRef.current) return
+      const wide = window.matchMedia('(min-width: 900px)').matches
+      const pane = paneRef.current
+      const track = trackRef.current
+      // Narrow screens: the cards scroll up inside the bottom pane at the same speed as the
+      // finger, so the section is one screen tall plus the part of the cards that does not
+      // fit in the pane. Wide screens keep the height set in index.css.
+      let rise = 0
+      if (!wide && pane && track) rise = Math.max(0, track.offsetHeight - pane.clientHeight)
+      const height = wide ? '' : `${Math.round(window.innerHeight + rise)}px`
+      if (worksRef.current.style.height !== height) worksRef.current.style.height = height
       scroll.t = measure(heroRef.current, resumeRef.current, worksRef.current)
       const w = Math.min(1, Math.max(0, scroll.t - 3))
       setProgress(w)
-      // Wide screens: once the camera has finished at her feet, the card pane slides in from
-      // the right (instead of rising from below) and the "Works" title fades in.
-      const wide = window.matchMedia('(min-width: 900px)').matches
-      const pane = paneRef.current
+      // once the camera has finished at her feet, the card pane slides in (from the right on
+      // wide screens, from the bottom on narrow ones) and the "Works" title fades in
       const title = worksRef.current.querySelector('.works-title')
       if (pane && title) {
         const e = Math.min(1, Math.max(0, scroll.t - 2))
         const slide = e * e * (3 - 2 * e)
         const fade = Math.min(1, Math.max(0, (e - 0.5) / 0.5))
-        pane.style.transform = wide ? `translate3d(${(1 - slide) * 100}%, 0, 0)` : ''
-        pane.style.visibility = wide ? (e === 0 ? 'hidden' : 'visible') : ''
-        title.style.opacity = wide ? String(fade) : ''
+        const off = `${(1 - slide) * 100}%`
+        pane.style.transform = wide ? `translate3d(${off}, 0, 0)` : `translate3d(0, ${off}, 0)`
+        pane.style.visibility = e === 0 ? 'hidden' : 'visible'
+        title.style.opacity = String(fade)
       }
-      const track = trackRef.current
-      if (track) {
+      if (track && !wide) {
+        track.style.transform = `translate3d(0, ${-w * rise}px, 0)`
+      } else if (track) {
         // Wide screens: the cards live in the right pane, one card fills it at a time. Each
         // card holds still for a while, then the next one slides in, so a card is never
         // left half-shown. The character in the left pane is never covered.
         const n = track.children.length
         let index = 0
-        if (wide && n > 1) {
+        if (n > 1) {
           const p = w * (n - 1)
           const i = Math.min(n - 2, Math.floor(p))
           const f = Math.min(1, Math.max(0, (p - i - 0.3) / 0.4))
           index = i + f * f * (3 - 2 * f)
         }
-        track.style.transform = wide ? `translate3d(${-index * 100}%, 0, 0)` : ''
+        track.style.transform = `translate3d(${-index * 100}%, 0, 0)`
       }
     }
     function onScroll() {
@@ -160,7 +170,11 @@ export default function App() {
     update()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
+    // the cards change height with the language and once the fonts load
+    const watch = new ResizeObserver(onScroll)
+    if (trackRef.current) watch.observe(trackRef.current)
     return () => {
+      watch.disconnect()
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
       if (frame) cancelAnimationFrame(frame)
