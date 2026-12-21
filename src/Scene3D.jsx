@@ -188,8 +188,10 @@ export default function Scene3D() {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const dofRef = useRef(null)
   const bg = backdropChoice()
+  // the comparison page (bg-drafts.html) shows four small copies at once; draw those at 1x
+  const embed = new URLSearchParams(window.location.search).has('embed')
   return (
-    <Canvas dpr={[1, 2]} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
+    <Canvas dpr={embed ? 1 : [1, 2]} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
       {withGradient(bg) && <Background />}
       <Backdrop choice={bg} still={still} />
       <hemisphereLight args={['#ffffff', '#f6e2d0', 1.4]} />
