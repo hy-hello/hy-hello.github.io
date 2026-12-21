@@ -406,24 +406,37 @@ main { position: relative; z-index: 1; }
   .blur-behind::before {
     inset: -14px -14px -14px -12px;
     border-radius: 14px;
-    background: rgba(255, 251, 238, 0.8);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    background: rgba(255, 251, 238, 0.62);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
     -webkit-mask: none;
     mask: none;
   }
+  /* the title sits over her dark hair: darker, heavier, on the same kind of card */
+  .resume-title {
+    width: fit-content;
+    margin-left: -12px;
+    padding: 0 14px 2px 12px;
+    border-radius: 14px;
+    font-weight: 700;
+    color: #221d33;
+    background: rgba(255, 251, 238, 0.62);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
 
   /* phones: like the side-by-side split on wide screens, but stacked. The card pane rises
-     from the bottom and fills the lower 58% of the screen; the cards scroll up inside it
-     (App.jsx). She stays in the top 42% (PHONE_TOP in Scene3D.jsx uses the same split). */
+     from the bottom; App.jsx makes it as tall as the last card and scrolls the cards up
+     inside it. She stands in the middle of the part above (Scene3D.jsx). */
   .works-title { top: 20px; left: 24px; font-size: 28px; }
-  .works-pane { top: 42%; left: 0; width: auto; transform: translate3d(0, 100%, 0); }
+  .works-pane { top: auto; left: 0; width: auto; height: 58%; transform: translate3d(0, 100%, 0); }
   .works-track { display: block; height: auto; }
-  .wk-card { height: auto; padding: 36px 28px 44px; border-left: 0; border-top: 1px solid var(--cream-line); }
+  .wk-card { height: auto; padding: 30px 28px 32px; border-left: 0; border-top: 1px solid var(--cream-line); }
   .wk-card:first-child { border-top: 0; }
   .wk-title { font-size: 28px; }
-  .wk-lines { margin-top: 32px; }
-  .wk-lines li { flex-direction: column; gap: 6px; }
+  .wk-lines { margin-top: 24px; }
+  .wk-lines li { flex-direction: column; gap: 6px; padding: 14px 0; }
+  .wk-foot { margin-top: 12px; padding-top: 20px; }
   .wk-line-note { text-align: left; max-width: none; }
   .works-progress, .works-keep { display: none; }
 }

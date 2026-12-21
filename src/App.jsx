@@ -125,11 +125,23 @@ export default function App() {
       const wide = window.matchMedia('(min-width: 900px)').matches
       const pane = paneRef.current
       const track = trackRef.current
-      // Narrow screens: the cards scroll up inside the bottom pane at the same speed as the
-      // finger, so the section is one screen tall plus the part of the cards that does not
-      // fit in the pane. Wide screens keep the height set in index.css.
+      // Narrow screens: the bottom pane is as tall as the last card (contact), so that card
+      // fits in one view, but leaves at least a quarter of the screen to the character. The
+      // cards scroll up inside the pane at the same speed as the finger, so the section is
+      // one screen tall plus the part of the cards that does not fit in the pane. Wide
+      // screens keep the heights set in index.css.
       let rise = 0
-      if (!wide && pane && track) rise = Math.max(0, track.offsetHeight - pane.clientHeight)
+      let paneHeight = 0
+      if (!wide && pane && track) {
+        const last = track.lastElementChild
+        paneHeight = Math.round(Math.min(last ? last.offsetHeight : 0, window.innerHeight * 0.75))
+        rise = Math.max(0, track.offsetHeight - paneHeight)
+      }
+      if (pane) {
+        const h = paneHeight ? `${paneHeight}px` : ''
+        if (pane.style.height !== h) pane.style.height = h
+      }
+      scroll.pane = paneHeight
       const height = wide ? '' : `${Math.round(window.innerHeight + rise)}px`
       if (worksRef.current.style.height !== height) worksRef.current.style.height = height
       scroll.t = measure(heroRef.current, resumeRef.current, worksRef.current)

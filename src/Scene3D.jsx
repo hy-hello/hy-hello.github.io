@@ -50,7 +50,7 @@ const DEG = Math.PI / 180
 //         middle of the left half; -0.65 the middle of the left 35% pane next to the cards
 //   blur  depth-of-field strength (0 = everything sharp)
 //   split narrow screens only: 1 = the card pane covers the bottom of the screen, so she is
-//         pulled back and shown whole in the middle of the top part (see PHONE_TOP)
+//         pulled back and shown whole in the middle of the part above it
 //   ease  soften the start and end of the move into this key
 const KEYS = [
   { t: 0, y: 0.8, az: 0, d: 2.3, lift: 0.04, x: 0, blur: 0, split: 0 }, // first screen
@@ -63,12 +63,11 @@ const KEYS = [
   { t: 4, y: 0.6, az: 26, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1 }, // end of works
 ]
 const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split']
-// Narrow screens stack the works section: the card pane fills the bottom 58% of the screen
-// (index.css) and she stands in the middle of the top 42%, drawn about 80% as tall as it
+// Narrow screens stack the works section: the card pane covers the bottom of the screen
+// (its height comes from App.jsx through scroll.pane; 58% until it is measured) and she
+// stands in the middle of the part above, drawn about 80% as tall as that part
 const NARROW = window.matchMedia('(max-width: 899px)')
-const PHONE_TOP = 0.42
 const TAN = Math.tan((FOV / 2) * DEG)
-const SPLIT_D = 1.17 / (0.8 * PHONE_TOP * 2 * TAN)
 
 function keyAt(t, out) {
   let i = 0
@@ -87,10 +86,11 @@ const tmpRight = new Vector3()
 const tmpUp = new Vector3()
 
 // turn a key into a camera position, a point to look at and a point to keep in focus
-function place(key, aspect, narrow, shot) {
+// top: the share of the screen height above the card pane (narrow screens)
+function place(key, aspect, top, shot) {
   const az = key.az * DEG
-  const split = narrow ? key.split : 0
-  const d = key.d + (SPLIT_D - key.d) * split
+  const split = top < 1 ? key.split : 0
+  const d = key.d + (1.17 / (0.8 * top * 2 * TAN) - key.d) * split
   shot.focus.set(0, key.y, 0)
   shot.pos.set(Math.sin(az) * d, key.y + key.lift, Math.cos(az) * d)
   tmpDir.copy(shot.focus).sub(shot.pos).normalize()
@@ -104,7 +104,7 @@ function place(key, aspect, narrow, shot) {
   shot.look.copy(shot.focus).addScaledVector(tmpRight, side * d)
   // aiming below her moves her up the screen: to the middle of the top part when stacked
   tmpUp.crossVectors(tmpRight, tmpDir)
-  shot.look.addScaledVector(tmpUp, -(1 - PHONE_TOP) * TAN * d * split)
+  shot.look.addScaledVector(tmpUp, -(1 - top) * TAN * d * split)
   // keep the side of her that faces the camera sharp, not the middle of her body
   shot.focus.addScaledVector(tmpDir, -0.1)
   shot.blur = key.blur
@@ -228,7 +228,8 @@ function CameraRig({ still, dofRef }) {
   useFrame((_, dt) => {
     const { key, goal, cur } = rig
     keyAt(scroll.t, key)
-    place(key, size.width / size.height, NARROW.matches, goal)
+    const top = NARROW.matches ? 1 - (scroll.pane || size.height * 0.58) / size.height : 1
+    place(key, size.width / size.height, top, goal)
     if (rig.first || still) {
       cur.pos.copy(goal.pos)
       cur.look.copy(goal.look)
