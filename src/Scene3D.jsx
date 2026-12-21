@@ -18,8 +18,14 @@ const FOV = 30
 // at that height
 const MODEL_SCALE = 1.17 / 1.65
 // she walks from the moment the works cards start sliding in (scroll t 2 → 3, see scroll.js)
+// and stops to stand still once the last card is in place at the end of the page
 const WALK_FROM = 2.15
 const WALK_FULL = 2.6
+const STOP_FROM = 3.85
+const STOP_FULL = 3.97
+// over the works section she turns to face the camera
+const FACE_FROM = 2.5
+const FACE_FULL = 3.0
 // light yellow gradient behind her, top to bottom (the page uses the same colors in index.css)
 const BG_STOPS = ['#fffdf3', '#fff6d6', '#ffefbf']
 const DEG = Math.PI / 180
@@ -84,6 +90,7 @@ function Character({ still }) {
   const gltf = useLoader(GLTFLoader, MODEL_URL, (loader) => loader.setMeshoptDecoder(MeshoptDecoder))
   // the two motions stored in the model: Idle (4 s, standing) and Walk (1 s, in place)
   const anim = useRef(null)
+  const body = useRef(null)
   useLayoutEffect(() => {
     gltf.scene.traverse((o) => {
       if (o.isMesh) o.frustumCulled = false
@@ -105,15 +112,20 @@ function Character({ still }) {
       anim.current = null
     }
   }, [gltf])
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const a = anim.current
     if (!a) return
     const dt = Math.min(delta, 0.08)
-    // walking target: 0 before the works cards, 1 once they are sliding in
+    // turn toward the camera through the works section (she faces +z when not turned)
+    if (body.current) {
+      const face = smooth(FACE_FROM, FACE_FULL, scroll.t) * Math.atan2(camera.position.x, camera.position.z)
+      const r = body.current.rotation
+      r.y = still ? face : r.y + (face - r.y) * (1 - Math.exp(-dt * 5))
+    }
+    // walking target: 0 before the works cards, 1 while they slide past, 0 again at the end
     let goal = 0
     if (!still && a.walk) {
-      const f = Math.min(1, Math.max(0, (scroll.t - WALK_FROM) / (WALK_FULL - WALK_FROM)))
-      goal = f * f * (3 - 2 * f)
+      goal = smooth(WALK_FROM, WALK_FULL, scroll.t) * (1 - smooth(STOP_FROM, STOP_FULL, scroll.t))
     }
     // ease toward it so the step starts and stops softly even on a fast scroll
     const before = a.blend
@@ -125,10 +137,16 @@ function Character({ still }) {
     a.mixer.update(still ? 0 : dt)
   })
   return (
-    <group scale={MODEL_SCALE}>
+    <group ref={body} scale={MODEL_SCALE}>
       <primitive object={gltf.scene} />
     </group>
   )
+}
+
+// 0 below a, 1 above b, eased in between
+function smooth(a, b, x) {
+  const f = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return f * f * (3 - 2 * f)
 }
 
 // the yellow gradient, drawn as the scene background
