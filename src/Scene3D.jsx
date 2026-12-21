@@ -5,6 +5,7 @@ import { CanvasTexture, SRGBColorSpace, Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { scroll } from './scroll.js'
+import { Backdrop, backdropChoice, withGradient } from './Backdrops.jsx'
 
 // v2 scene: the full-body character (draft 3) stands behind the page. Scrolling moves the
 // camera around her like a film camera: front on the first screen, then through the
@@ -186,9 +187,11 @@ class Optional extends Component {
 export default function Scene3D() {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const dofRef = useRef(null)
+  const bg = backdropChoice()
   return (
     <Canvas dpr={[1, 2]} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
-      <Background />
+      {withGradient(bg) && <Background />}
+      <Backdrop choice={bg} still={still} />
       <hemisphereLight args={['#ffffff', '#f6e2d0', 1.4]} />
       <directionalLight position={[1.2, 2.2, 2]} intensity={2.2} />
       <directionalLight position={[-1.5, 1.2, -1]} intensity={0.8} color="#f9cddb" />
