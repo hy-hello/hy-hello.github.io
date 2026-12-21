@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Component, Suspense, lazy, useEffect, useState } from 'react'
 import profile from './data/profile.json'
 import timeline from './data/timeline.json'
 import projects from './data/projects.json'
@@ -20,6 +20,43 @@ function initialLang() {
     // storage can be unavailable (private mode); fall back to English
   }
   return 'en'
+}
+
+// The 3D scene is decorative and loads separately, so every word on the page is readable
+// before it arrives, and stays readable if WebGL is missing or the scene fails.
+const Scene3D = lazy(() => import('./Scene3D.jsx'))
+
+function hasWebGL() {
+  try {
+    const canvas = document.createElement('canvas')
+    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+
+class SceneBoundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+function Stage() {
+  const [ok] = useState(hasWebGL)
+  if (!ok) return null
+  return (
+    <div className="stage" aria-hidden="true">
+      <SceneBoundary>
+        <Suspense fallback={null}>
+          <Scene3D />
+        </Suspense>
+      </SceneBoundary>
+    </div>
+  )
 }
 
 // a stable React key for a value that may be a plain string or { en, ko }
@@ -87,6 +124,7 @@ export default function App() {
       </div>
 
       <header id="intro" className="intro">
+        <Stage />
         <p className="hello">{t(profile.hello)}</p>
         <h1>{t(profile.name)}</h1>
         <p className="headline">{t(profile.headline)}</p>

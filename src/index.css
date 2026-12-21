@@ -48,6 +48,14 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-
 .lang-toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 .intro { padding: 24px 0 40px; }
+/* decorative 3D stage; the text below never depends on it */
+.stage {
+  height: 240px;
+  margin: 0 0 24px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--bg);
+}
 :lang(ko) .intro h1, :lang(ko) .headline { word-break: keep-all; }
 :lang(ko) p { word-break: keep-all; }
 .hello { font-size: 1rem; color: var(--muted); margin-bottom: 8px; }
@@ -94,5 +102,6 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-
 @media (min-width: 768px) {
   .page { padding-top: 80px; }
   .intro h1 { font-size: 3rem; }
+  .stage { height: 340px; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 }
