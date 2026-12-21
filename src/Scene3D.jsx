@@ -17,12 +17,13 @@ const FOV = 30
 // Cream is 1.65 tall; the camera keys below were set for a 1.17-tall figure, so she is drawn
 // at that height
 const MODEL_SCALE = 1.17 / 1.65
-// she walks from the moment the works cards start sliding in (scroll t 2 → 3, see scroll.js)
-// and stops to stand still once the last card is in place at the end of the page
+// she walks from the moment the works cards start sliding in (scroll t 2 → 3, see scroll.js).
+// Once the page is scrolled to the very end she keeps walking for STOP_AFTER seconds, then
+// stops and stands still; scrolling back up sets her walking again
 const WALK_FROM = 2.15
 const WALK_FULL = 2.6
-const STOP_FROM = 3.85
-const STOP_FULL = 3.97
+const END_T = 3.99
+const STOP_AFTER = 10
 // over the works section she turns to face the camera
 const FACE_FROM = 2.5
 const FACE_FULL = 3.0
@@ -105,7 +106,7 @@ function Character({ still }) {
       walk.play()
     }
     mixer.update(0)
-    anim.current = { mixer, idle, walk, blend: 0 }
+    anim.current = { mixer, idle, walk, blend: 0, atEnd: 0 }
     return () => {
       mixer.stopAllAction()
       mixer.uncacheRoot(gltf.scene)
@@ -122,11 +123,11 @@ function Character({ still }) {
       const r = body.current.rotation
       r.y = still ? face : r.y + (face - r.y) * (1 - Math.exp(-dt * 5))
     }
-    // walking target: 0 before the works cards, 1 while they slide past, 0 again at the end
+    // walking target: 0 before the works cards, 1 while they slide past and for a while at
+    // the end of the page, then 0 (seconds spent at the end are counted in atEnd)
+    a.atEnd = scroll.t >= END_T ? a.atEnd + dt : 0
     let goal = 0
-    if (!still && a.walk) {
-      goal = smooth(WALK_FROM, WALK_FULL, scroll.t) * (1 - smooth(STOP_FROM, STOP_FULL, scroll.t))
-    }
+    if (!still && a.walk && a.atEnd < STOP_AFTER) goal = smooth(WALK_FROM, WALK_FULL, scroll.t)
     // ease toward it so the step starts and stops softly even on a fast scroll
     const before = a.blend
     a.blend += (goal - a.blend) * (1 - Math.exp(-dt * 4))
