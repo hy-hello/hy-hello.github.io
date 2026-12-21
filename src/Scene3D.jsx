@@ -1,50 +1,71 @@
-import { Component, Suspense, useLayoutEffect, useRef } from 'react'
+import { Component, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { EffectComposer, DepthOfField } from '@react-three/postprocessing'
-import { Vector3 } from 'three'
+import { CanvasTexture, Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { scroll } from './scroll.js'
 
-// v2 scene: the bust (draft 1) fills the screen behind the page. Scrolling moves the camera
-// between a few fixed shots, like a film camera on a track. The model keeps its own colors.
-const MODEL_URL = `${import.meta.env.BASE_URL}models/bust.glb`
+// v2 scene: the full-body character (draft 3) stands behind the page. Scrolling moves the
+// camera around her like a film camera: front on the first screen, then through the
+// experience section it circles slowly while sliding from the face down to the feet, then
+// pulls back for the works cards. The model keeps its own colors and texture.
+const MODEL_URL = `${import.meta.env.BASE_URL}models/character.glb`
 const BG = '#fff6ee'
+const DEG = Math.PI / 180
 
-// Camera shots, in model units (the bust is about 0.87 tall, bottom of the bust at y = 0).
-// pos = camera position, look = point the camera looks at, focus = point kept sharp,
-// blur = depth-of-field strength (0 = everything sharp).
-const SHOTS = [
-  // 0 first screen: front, head and shoulders
-  { pos: [0, 0.5, 1.85], look: [0, 0.45, 0], focus: [0, 0.6, 0.2], blur: 0 },
-  // 1 experience: close from the side, face on the left half, the rest out of focus
-  { pos: [-0.5, 0.68, 0.62], look: [0.22, 0.6, 0.05], focus: [-0.08, 0.62, 0.16], blur: 6 },
-  // 2 end of experience: drift down toward the chin
-  { pos: [-0.44, 0.6, 0.62], look: [0.24, 0.54, 0.05], focus: [-0.06, 0.55, 0.16], blur: 6 },
-  // 3 works: character on the left third
-  { pos: [0.5, 0.58, 1.6], look: [0.36, 0.52, 0], focus: [0, 0.6, 0.2], blur: 0 },
-  // 4 end of works
-  { pos: [0.58, 0.58, 1.7], look: [0.42, 0.52, 0], focus: [0, 0.6, 0.2], blur: 0 },
+// Camera keys, placed along the page by `t` (see scroll.js). The model is about 1.17 tall
+// with its feet at y = 0 and faces +z.
+//   y     height on the body the camera aims at (1.0 face, 0.8 chest, 0.55 waist, 0.3 knees, 0.06 feet)
+//   az    angle around her, in degrees (0 = in front, negative = her right side)
+//   d     distance from that point
+//   lift  how much higher the camera is than the point (looks down when positive)
+//   side  pushes her toward the left of the screen so text on the right stays clear
+//   blur  depth-of-field strength (0 = everything sharp)
+//   ease  soften the start and end of the move into this key
+const KEYS = [
+  { t: 0, y: 0.8, az: 0, d: 2.3, lift: 0.04, side: 0, blur: 0 }, // first screen
+  { t: 1, y: 1.0, az: -60, d: 0.62, lift: 0.03, side: 0.15, blur: 4, ease: true }, // face
+  { t: 1.25, y: 0.8, az: -30, d: 0.86, lift: 0.06, side: 0.15, blur: 4 }, // shoulders and chest
+  { t: 1.5, y: 0.56, az: 5, d: 0.92, lift: 0.08, side: 0.15, blur: 4 }, // waist and hands
+  { t: 1.75, y: 0.3, az: 40, d: 0.9, lift: 0.14, side: 0.15, blur: 4 }, // knees
+  { t: 2, y: 0.08, az: 70, d: 0.82, lift: 0.24, side: 0.15, blur: 4 }, // feet
+  { t: 3, y: 0.6, az: 22, d: 2.9, lift: 0.12, side: 0.3, blur: 0, ease: true }, // works: whole figure
+  { t: 4, y: 0.6, az: 36, d: 3.1, lift: 0.12, side: 0.32, blur: 0 }, // end of works
 ]
+const FIELDS = ['y', 'az', 'd', 'lift', 'side', 'blur']
 
-const tmpA = new Vector3()
-const tmpB = new Vector3()
-
-function lerpShot(t, out) {
-  const i = Math.min(SHOTS.length - 2, Math.max(0, Math.floor(t)))
-  const f = Math.min(1, Math.max(0, t - i))
-  // ease in and out so each move starts and stops softly
-  const e = f * f * (3 - 2 * f)
-  const a = SHOTS[i]
-  const b = SHOTS[i + 1]
-  out.pos.set(...a.pos).lerp(tmpA.set(...b.pos), e)
-  out.look.set(...a.look).lerp(tmpB.set(...b.look), e)
-  out.focus.set(...a.focus).lerp(tmpB.set(...b.focus), e)
-  out.blur = a.blur + (b.blur - a.blur) * e
+function keyAt(t, out) {
+  let i = 0
+  while (i < KEYS.length - 2 && t > KEYS[i + 1].t) i++
+  const a = KEYS[i]
+  const b = KEYS[i + 1]
+  let f = Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t)))
+  if (b.ease) f = f * f * (3 - 2 * f)
+  for (const k of FIELDS) out[k] = a[k] + (b[k] - a[k]) * f
   return out
 }
 
-function Bust({ still }) {
+const UP = new Vector3(0, 1, 0)
+const tmpDir = new Vector3()
+const tmpRight = new Vector3()
+
+// turn a key into a camera position, a point to look at and a point to keep in focus
+function place(key, sideScale, shot) {
+  const az = key.az * DEG
+  shot.focus.set(0, key.y, 0)
+  shot.pos.set(Math.sin(az) * key.d, key.y + key.lift, Math.cos(az) * key.d)
+  tmpDir.copy(shot.focus).sub(shot.pos).normalize()
+  tmpRight.crossVectors(tmpDir, UP).normalize()
+  // aiming to the right of her moves her to the left of the screen
+  shot.look.copy(shot.focus).addScaledVector(tmpRight, key.side * sideScale * key.d)
+  // keep the side of her that faces the camera sharp, not the middle of her body
+  shot.focus.addScaledVector(tmpDir, -0.1)
+  shot.blur = key.blur
+  return shot
+}
+
+function Character({ still }) {
   const gltf = useLoader(GLTFLoader, MODEL_URL, (loader) => loader.setMeshoptDecoder(MeshoptDecoder))
   const ref = useRef()
   useLayoutEffect(() => {
@@ -57,7 +78,6 @@ function Bust({ still }) {
     // a slow breath so the figure never looks frozen
     const s = clock.elapsedTime
     ref.current.rotation.y = Math.sin(s * 0.35) * 0.04
-    ref.current.position.y = Math.sin(s * 0.9) * 0.003
   })
   return (
     <group ref={ref}>
@@ -66,28 +86,43 @@ function Bust({ still }) {
   )
 }
 
+// a soft round shadow under her feet
+function FloorShadow() {
+  const texture = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 128
+    const g = c.getContext('2d')
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+    grad.addColorStop(0, 'rgba(62, 58, 82, 0.28)')
+    grad.addColorStop(1, 'rgba(62, 58, 82, 0)')
+    g.fillStyle = grad
+    g.fillRect(0, 0, 128, 128)
+    return new CanvasTexture(c)
+  }, [])
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}>
+      <planeGeometry args={[0.5, 0.5]} />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} />
+    </mesh>
+  )
+}
+
 // working values for the camera, kept between frames (there is one scene per page)
 const rig = {
-  cur: { pos: new Vector3(), look: new Vector3(), focus: new Vector3(), blur: 0 },
+  key: {},
   goal: { pos: new Vector3(), look: new Vector3(), focus: new Vector3(), blur: 0 },
+  cur: { pos: new Vector3(), look: new Vector3(), focus: new Vector3(), blur: 0 },
   first: true,
 }
 
 function CameraRig({ still, dofRef }) {
   const { camera, size } = useThree()
   useFrame((_, dt) => {
-    const { cur, goal } = rig
-    lerpShot(scroll.t, goal)
-    // tall (phone) screens see more top to bottom: come slightly closer and aim a little
-    // higher so the cut-off base of the bust stays below the screen, and keep the face centered
-    const aspect = size.width / size.height
-    if (aspect < 1) {
-      goal.pos.sub(goal.look).multiplyScalar(0.92).add(goal.look)
-      goal.look.x *= 0.3
-      goal.pos.x *= 0.6
-      goal.look.y += 0.05
-      goal.pos.y += 0.05
-    }
+    const { key, goal, cur } = rig
+    keyAt(scroll.t, key)
+    // tall (phone) screens: keep her centered, the text sits on a card of its own
+    const sideScale = size.width / size.height < 1 ? 0.15 : 1
+    place(key, sideScale, goal)
     if (rig.first || still) {
       cur.pos.copy(goal.pos)
       cur.look.copy(goal.look)
@@ -95,7 +130,8 @@ function CameraRig({ still, dofRef }) {
       cur.blur = goal.blur
       rig.first = false
     } else {
-      const k = 1 - Math.exp(-dt * 4)
+      // follow the scroll with a little lag so every move glides
+      const k = 1 - Math.exp(-dt * 3)
       cur.pos.lerp(goal.pos, k)
       cur.look.lerp(goal.look, k)
       cur.focus.lerp(goal.focus, k)
@@ -126,19 +162,20 @@ export default function Scene3D() {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const dofRef = useRef(null)
   return (
-    <Canvas dpr={[1, 2]} camera={{ position: [0, 0.5, 1.85], fov: 30, near: 0.01, far: 20 }}>
+    <Canvas dpr={[1, 2]} camera={{ position: [0, 0.84, 2.3], fov: 30, near: 0.01, far: 30 }}>
       <color attach="background" args={[BG]} />
       <hemisphereLight args={['#ffffff', '#f6e2d0', 1.4]} />
-      <directionalLight position={[1.2, 1.8, 2]} intensity={2.2} />
-      <directionalLight position={[-1.5, 1, -1]} intensity={0.8} color="#f9cddb" />
+      <directionalLight position={[1.2, 2.2, 2]} intensity={2.2} />
+      <directionalLight position={[-1.5, 1.2, -1]} intensity={0.8} color="#f9cddb" />
+      <FloorShadow />
       <Optional>
         <Suspense fallback={null}>
-          <Bust still={still} />
+          <Character still={still} />
         </Suspense>
       </Optional>
       <CameraRig still={still} dofRef={dofRef} />
       <EffectComposer multisampling={0}>
-        <DepthOfField ref={dofRef} focusRange={0.05} bokehScale={0} />
+        <DepthOfField ref={dofRef} worldFocusRange={0.35} bokehScale={0} />
       </EffectComposer>
     </Canvas>
   )
