@@ -7,10 +7,12 @@
     <link rel="icon" href="data:," />
     <title>v3 배경 시안 비교</title>
     <!--
-      Comparison page for the v3 background drafts (dev server only: Vite builds index.html
-      alone, so this file never reaches the published site). Four copies of the site, each
-      with one background (?bg=1 … ?bg=4), are drawn at desktop size and shrunk to fit.
-      They scroll together: scroll any of them, use the buttons, or drag the bar.
+      Comparison page for the v3 background drafts. Vite builds index.html alone; the Pages
+      workflow copies this file next to the build (/v3/bg-drafts.html). Four copies of the
+      site, each with one background (?bg=1 … ?bg=4), are drawn at desktop size and shrunk
+      to fit. They scroll together: scroll any of them, use the buttons, or drag the bar.
+      A phone cannot run four 3D copies at once (Safari closes the page), so there the
+      page only lists the drafts, each opening on its own.
     -->
     <style>
       :root {
@@ -88,6 +90,15 @@
       button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       .bar { flex: 1 1 260px; max-width: 420px; accent-color: var(--ink); }
       .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+
+      /* phones: a plain list of the drafts, no live copies */
+      .phone-note { display: none; margin: 0; color: var(--ink-60); }
+      .phone .phone-note { display: block; }
+      .phone .hint, .phone .view, .phone .controls { display: none; }
+      .phone .grid { flex: none; grid-template-columns: 1fr; justify-content: stretch; align-content: start; gap: 10px; }
+      .phone .panel { padding: 14px 16px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+      .phone .label { flex-wrap: wrap; row-gap: 4px; }
+      .phone .label a { font-size: 15px; font-weight: 600; }
     </style>
   </head>
   <body>
@@ -101,6 +112,7 @@
       </span>
     </header>
 
+    <p class="phone-note">휴대폰에서는 네 화면을 한꺼번에 띄우면 꺼져서, 한 안씩 열어 봐요.</p>
     <main class="grid">
       <section class="panel" data-bg="1">
         <div class="label"><b>1안 · 오로라</b><span>흐르는 파스텔 빛 + 고운 질감</span><a target="_blank" rel="noopener">크게 보기 ↗</a></div>
@@ -133,6 +145,11 @@
     </nav>
 
     <script type="module">
+      const phone = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700
+      if (phone) {
+        document.body.classList.add('phone')
+        document.querySelectorAll('.label a').forEach((a) => (a.textContent = '열기 ↗'))
+      }
       const panels = [...document.querySelectorAll('.panel')]
       const frames = panels.map((p) => p.querySelector('iframe'))
       const bar = document.querySelector('.bar')
@@ -144,7 +161,7 @@
         panels.forEach((p, i) => {
           const q = new URLSearchParams({ bg: p.dataset.bg, embed: '1' })
           if (lang) q.set('lang', lang)
-          frames[i].src = `./?${q}`
+          if (!phone) frames[i].src = `./?${q}`
           p.querySelector('.label a').href = `./?bg=${p.dataset.bg}${lang ? `&lang=${lang}` : ''}`
         })
         langButtons.forEach((b) => b.classList.toggle('on', b.dataset.lang === lang))
