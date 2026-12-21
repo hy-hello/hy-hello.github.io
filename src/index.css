@@ -50,7 +50,7 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-
 .intro { padding: 24px 0 40px; }
 /* decorative 3D stage; the text below never depends on it */
 .stage {
-  height: 240px;
+  height: 300px;
   margin: 0 0 24px;
   border-radius: 28px;
   overflow: hidden;
@@ -102,6 +102,6 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-
 @media (min-width: 768px) {
   .page { padding-top: 80px; }
   .intro h1 { font-size: 3rem; }
-  .stage { height: 340px; }
+  .stage { height: 420px; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 }
