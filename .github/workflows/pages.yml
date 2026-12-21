@@ -1,0 +1,68 @@
+# Builds the site for GitHub Pages: main at https://hy-hello.github.io/ and each draft
+# branch that still exists (v3, v4) under its own path, e.g. /v4/. A push to any of
+# them rebuilds all of them, so the address always shows the latest of every version.
+name: Pages
+
+on:
+  push:
+    branches: [main, v3, v4]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# one deploy at a time; a newer push replaces a run that is still waiting
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - name: Build main and the draft branches
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/site"
+          npm ci
+          npm run build -- --base /
+          mv dist "$site"
+          for v in v3 v4; do
+            if ! git rev-parse --verify --quiet "origin/$v" > /dev/null; then
+              echo "no $v branch, skipped"
+              continue
+            fi
+            git worktree add "$RUNNER_TEMP/$v" "origin/$v"
+            (
+              cd "$RUNNER_TEMP/$v"
+              npm ci
+              npm run build -- --base "/$v/"
+              # the background comparison page is plain HTML outside the Vite build
+              if [ -f bg-drafts.html ]; then cp bg-drafts.html dist/; fi
+            )
+            mv "$RUNNER_TEMP/$v/dist" "$site/$v"
+          done
+          du -sh "$site"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
