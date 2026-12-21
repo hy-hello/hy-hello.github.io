@@ -6,13 +6,22 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { scroll } from './scroll.js'
 import { Backdrop, backdropChoice, withGradient } from './Backdrops.jsx'
-import MODEL_URL from '../assets/characters/cream-nobag/Cream-NoBag.glb?url'
+import CREAM_URL from '../assets/characters/cream-nobag/Cream-NoBag.glb?url'
+import CREAM_MOBILE_URL from '../assets/characters/cream-nobag/Cream-NoBag-mobile.glb?url'
 
 // v4 scene: the full-body character "Cream" (no bag) stands behind the page. Scrolling moves
 // the camera around her like a film camera: front on the first screen, then through the
 // experience section it circles slowly while sliding from the face down to the feet, then
 // pulls back for the works cards, where she starts walking in place. The model keeps its own
 // colors and texture. Its original folder (guide, previews) is kept in assets/characters/.
+// Phones and tablets get a lighter scene, because Safari on iPhone closes a page that uses
+// too much memory ("a problem repeatedly occurred"). They load a copy of the model with
+// smaller textures (2048 color, 1024 normal and metal-roughness: about 34 MB of video memory
+// instead of about 134 MB), draw at most 1.5 pixels per CSS pixel, and skip the
+// depth-of-field pass and its extra full-screen buffers
+const LIGHT =
+  window.matchMedia('(pointer: coarse)').matches || Math.min(window.screen.width, window.screen.height) < 768
+const MODEL_URL = LIGHT ? CREAM_MOBILE_URL : CREAM_URL
 const FOV = 30
 // Cream is 1.65 tall; the camera keys below were set for a 1.17-tall figure, so she is drawn
 // at that height
@@ -247,7 +256,7 @@ export default function Scene3D() {
   // the comparison page (bg-drafts.html) shows four small copies at once; draw those at 1x
   const embed = new URLSearchParams(window.location.search).has('embed')
   return (
-    <Canvas dpr={embed ? 1 : [1, 2]} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
+    <Canvas dpr={embed ? 1 : [1, LIGHT ? 1.5 : 2]} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
       {withGradient(bg) && <Background />}
       <Backdrop choice={bg} still={still} />
       <hemisphereLight args={['#ffffff', '#f6e2d0', 1.4]} />
@@ -260,9 +269,11 @@ export default function Scene3D() {
         </Suspense>
       </Optional>
       <CameraRig still={still} dofRef={dofRef} />
-      <EffectComposer multisampling={0}>
-        <DepthOfField ref={dofRef} worldFocusRange={0.35} bokehScale={0} />
-      </EffectComposer>
+      {!LIGHT && (
+        <EffectComposer multisampling={0}>
+          <DepthOfField ref={dofRef} worldFocusRange={0.35} bokehScale={0} />
+        </EffectComposer>
+      )}
     </Canvas>
   )
 }
