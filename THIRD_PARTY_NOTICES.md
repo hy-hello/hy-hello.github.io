@@ -5,9 +5,7 @@
 The site bundles these fonts through the `@fontsource` packages. Each package's `LICENSE`
 file (in `node_modules/@fontsource/<name>/`) carries the full license text.
 
-- Mansalva — Copyright The Mansalva Project Authors
 - Cormorant Upright — Copyright The Cormorant Project Authors
-- Gaegu — Copyright The Gaegu Project Authors
 - Gowun Batang — Copyright The Gowun Batang Project Authors
 
 ## Design reference

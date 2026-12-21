@@ -126,16 +126,19 @@ export default function App() {
       setProgress(w)
       const track = trackRef.current
       if (track) {
+        // Wide screens: the cards live in the right pane, one card fills it at a time. Each
+        // card holds still for a while, then the next one slides in, so a card is never
+        // left half-shown. The character in the left pane is never covered.
         const wide = window.matchMedia('(min-width: 900px)').matches
-        const shift = wide ? Math.max(0, track.scrollWidth - window.innerWidth) * w : 0
-        track.style.transform = wide ? `translate3d(${-shift}px, 0, 0)` : ''
-        // once the dark cards slide under the "Works" title, switch it to light text
-        const first = track.firstElementChild
-        const title = worksRef.current.querySelector('.works-title')
-        if (first && title) {
-          const under = wide && first.getBoundingClientRect().left < title.getBoundingClientRect().right
-          title.classList.toggle('on-dark', under)
+        const n = track.children.length
+        let index = 0
+        if (wide && n > 1) {
+          const p = w * (n - 1)
+          const i = Math.min(n - 2, Math.floor(p))
+          const f = Math.min(1, Math.max(0, (p - i - 0.3) / 0.4))
+          index = i + f * f * (3 - 2 * f)
         }
+        track.style.transform = wide ? `translate3d(${-index * 100}%, 0, 0)` : ''
       }
     }
     function onScroll() {
@@ -262,84 +265,86 @@ export default function App() {
             <h2 id="works-title" className="works-title">
               {t(profile.ui.works)}
             </h2>
-            <div className="works-track" ref={trackRef}>
-              {cards.map((c, i) => (
-                <article key={c.key} className="wk-card" id={c.kind === 'contact' ? 'contact' : c.kind === 'interests' ? 'interests' : undefined}>
-                  <span className="wk-no">{String(i + 1).padStart(2, '0')}</span>
+            <div className="works-pane">
+              <div className="works-track" ref={trackRef}>
+                {cards.map((c, i) => (
+                  <article key={c.key} className="wk-card" id={c.kind === 'contact' ? 'contact' : c.kind === 'interests' ? 'interests' : undefined}>
+                    <span className="wk-no">{String(i + 1).padStart(2, '0')}</span>
 
-                  {c.kind === 'project' && (
-                    <>
-                      <h3 className="wk-title">
-                        {c.item.link ? (
-                          <a href={c.item.link} target="_blank" rel="noreferrer">
-                            {t(c.item.name)}
-                          </a>
-                        ) : (
-                          t(c.item.name)
-                        )}
-                      </h3>
-                      <span className="wk-tagline">{t(c.item.role)}</span>
-                      <p className="wk-text">{t(c.item.summary)}</p>
-                      <ul className="wk-lines">
-                        {c.item.tools.map((tool) => (
-                          <li key={keyOf(tool)}>
-                            <span className="wk-line-name">{t(tool)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="wk-foot">
-                        <span className="wk-foot-label">{t(profile.ui.period)}</span>
-                        <span className="wk-foot-val">{period(c.item)}</span>
-                      </p>
-                    </>
-                  )}
-
-                  {c.kind === 'interests' && (
-                    <>
-                      <h3 className="wk-title">{t(profile.ui.interests)}</h3>
-                      <span className="wk-tagline">{t(profile.ui.learning)}</span>
-                      <p className="wk-text">{t(interests.learning)}</p>
-                      <ul className="wk-lines">
-                        {interests.fields.map((f) => (
-                          <li key={keyOf(f.name)}>
-                            <span className="wk-line-name">{t(f.name)}</span>
-                            <span className="wk-line-note">{t(f.text)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="wk-foot">
-                        <span className="wk-foot-label">{t(profile.ui.tools)}</span>
-                        <span className="wk-foot-val">{interests.tools.map((tool) => t(tool)).join(' · ')}</span>
-                      </p>
-                    </>
-                  )}
-
-                  {c.kind === 'contact' && (
-                    <>
-                      <h3 className="wk-title">{t(profile.ui.contact)}</h3>
-                      <span className="wk-tagline">{t(profile.contactNote)}</span>
-                      <ul className="wk-lines">
-                        <li>
-                          <a className="wk-line-name" href={`mailto:${profile.email}`}>
-                            {profile.email}
-                          </a>
-                          <span className="wk-line-accent">{t(profile.ui.email)}</span>
-                        </li>
-                        {profile.links.map((l) => (
-                          <li key={l.href}>
-                            <a className="wk-line-name" href={l.href} target="_blank" rel="noreferrer">
-                              {l.label}
+                    {c.kind === 'project' && (
+                      <>
+                        <h3 className="wk-title">
+                          {c.item.link ? (
+                            <a href={c.item.link} target="_blank" rel="noreferrer">
+                              {t(c.item.name)}
                             </a>
+                          ) : (
+                            t(c.item.name)
+                          )}
+                        </h3>
+                        <span className="wk-tagline">{t(c.item.role)}</span>
+                        <p className="wk-text">{t(c.item.summary)}</p>
+                        <ul className="wk-lines">
+                          {c.item.tools.map((tool) => (
+                            <li key={keyOf(tool)}>
+                              <span className="wk-line-name">{t(tool)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="wk-foot">
+                          <span className="wk-foot-label">{t(profile.ui.period)}</span>
+                          <span className="wk-foot-val">{period(c.item)}</span>
+                        </p>
+                      </>
+                    )}
+
+                    {c.kind === 'interests' && (
+                      <>
+                        <h3 className="wk-title">{t(profile.ui.interests)}</h3>
+                        <span className="wk-tagline">{t(profile.ui.learning)}</span>
+                        <p className="wk-text">{t(interests.learning)}</p>
+                        <ul className="wk-lines">
+                          {interests.fields.map((f) => (
+                            <li key={keyOf(f.name)}>
+                              <span className="wk-line-name">{t(f.name)}</span>
+                              <span className="wk-line-note">{t(f.text)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="wk-foot">
+                          <span className="wk-foot-label">{t(profile.ui.tools)}</span>
+                          <span className="wk-foot-val">{interests.tools.map((tool) => t(tool)).join(' · ')}</span>
+                        </p>
+                      </>
+                    )}
+
+                    {c.kind === 'contact' && (
+                      <>
+                        <h3 className="wk-title">{t(profile.ui.contact)}</h3>
+                        <span className="wk-tagline">{t(profile.contactNote)}</span>
+                        <ul className="wk-lines">
+                          <li>
+                            <a className="wk-line-name" href={`mailto:${profile.email}`}>
+                              {profile.email}
+                            </a>
+                            <span className="wk-line-accent">{t(profile.ui.email)}</span>
                           </li>
-                        ))}
-                      </ul>
-                      <p className="wk-foot">
-                        <span className="wk-foot-val">© 2026 {t(profile.name)}</span>
-                      </p>
-                    </>
-                  )}
-                </article>
-              ))}
+                          {profile.links.map((l) => (
+                            <li key={l.href}>
+                              <a className="wk-line-name" href={l.href} target="_blank" rel="noreferrer">
+                                {l.label}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="wk-foot">
+                          <span className="wk-foot-val">© 2026 {t(profile.name)}</span>
+                        </p>
+                      </>
+                    )}
+                  </article>
+                ))}
+              </div>
             </div>
             <div className="works-progress" aria-hidden="true">
               <span style={{ transform: `scaleX(${Math.max(0.2, progress)})` }} />

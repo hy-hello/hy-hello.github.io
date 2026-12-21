@@ -1,7 +1,7 @@
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
 
 /* v2: layout and type follow the reference (a full-screen 3D figure behind scrolling text);
-   colors stay ours: cream background, ink text, pink accents. */
+   colors are ours: a light yellow gradient background, ink text, pink accents. */
 :root {
   --bg: #fff6ee;
   --ink: #3e3a52;
@@ -14,14 +14,17 @@
   --cream-60: rgba(255, 246, 238, 0.6);
   --cream-40: rgba(255, 246, 238, 0.4);
   --cream-line: rgba(255, 246, 238, 0.14);
+  /* same stops as the 3D background in Scene3D.jsx */
+  --bg-gradient: linear-gradient(180deg, #fffdf3 0%, #fff6d6 55%, #ffefbf 100%);
+  --glow: rgba(255, 250, 228, 0.92);
+  --veil: rgba(255, 252, 240, 0.66);
 
   --sans: 'Helvetica Neue', Pretendard, system-ui, -apple-system, sans-serif;
-  --hand: Mansalva, Gaegu, cursive;
   --serif: 'Cormorant Upright', 'Gowun Batang', serif;
 
   font-family: var(--sans);
   color: var(--ink);
-  background: var(--bg);
+  background: #fff6d6 var(--bg-gradient) fixed;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -129,13 +132,13 @@ main { position: relative; z-index: 1; }
   transform: translateX(-50%);
   text-align: center;
 }
-.about { text-shadow: 0 0 18px rgba(255, 246, 238, 0.9), 0 0 4px rgba(255, 246, 238, 0.9); }
+.about { text-shadow: 0 0 18px var(--glow), 0 0 4px var(--glow); }
+/* same typeface as the company names in the experience list */
 .about-title {
-  font: 400 clamp(44px, 6.67vw, 112px)/1 var(--hand);
+  font: 600 clamp(44px, 6.2vw, 104px)/1.05 var(--sans);
   letter-spacing: 0.01em;
   color: var(--ink);
 }
-:lang(ko) .about-title { font-family: Gaegu, var(--hand); font-weight: 700; }
 .about-body {
   margin-top: 24px;
   font: 500 clamp(15px, 1.05vw, 19px)/1.25 var(--serif);
@@ -190,12 +193,20 @@ main { position: relative; z-index: 1; }
 
 /* ---------- experience ---------- */
 
-.resume { position: relative; padding: 178px 0 30vh; }
+.resume { position: relative; }
+/* the right half is a frosted pane so the list reads clearly over the moving figure,
+   which stays in the middle of the left half */
 .resume-col {
   position: relative;
-  margin-left: 55%;
-  width: min(446px, 37%);
+  margin-left: 50%;
+  width: 50%;
+  padding: 178px clamp(56px, 7vw, 120px) 30vh;
+  background: var(--veil);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-left: 1px solid var(--line);
 }
+.resume-col > * { max-width: 460px; }
 .resume-title {
   font: 600 56px/1.2 var(--serif);
   letter-spacing: 0.02em;
@@ -251,18 +262,25 @@ main { position: relative; z-index: 1; }
   z-index: 2;
   font: 600 36px/1.2 var(--serif);
   letter-spacing: 0.02em;
-  text-shadow: 0 0 14px rgba(255, 246, 238, 0.9);
-  transition: color 0.3s ease;
+  text-shadow: 0 0 14px var(--glow);
 }
-.works-title.on-dark { color: var(--bg); text-shadow: none; }
+/* left 35%: the character, never covered. Right 65%: one card at a time. */
+.works-pane {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 65vw;
+  overflow: hidden;
+  background: var(--ink);
+}
 .works-track {
   display: flex;
   height: 100%;
-  padding-left: 40vw;
   will-change: transform;
 }
 .wk-card {
-  flex: 0 0 64vw;
+  flex: 0 0 100%;
   height: 100%;
   padding: 94px 60px 120px;
   background: var(--ink);
@@ -343,7 +361,8 @@ main { position: relative; z-index: 1; }
     width: auto;
     padding: 28px 20px 8px 28px;
     border-radius: 20px;
-    background: rgba(255, 246, 238, 0.78);
+    background: rgba(255, 252, 240, 0.8);
+    border-left: 0;
   }
   .resume-title { font-size: 40px; margin-bottom: 40px; }
   .tl::before { left: -18px; }
@@ -354,7 +373,8 @@ main { position: relative; z-index: 1; }
   .works { height: auto; }
   .works-stick { position: relative; height: auto; overflow: visible; background: var(--ink); }
   .works-title { position: static; padding: 56px 24px 0; color: var(--bg); }
-  .works-track { display: block; padding-left: 0; height: auto; transform: none !important; }
+  .works-pane { position: static; width: auto; overflow: visible; }
+  .works-track { display: block; height: auto; transform: none !important; }
   .wk-card { height: auto; padding: 56px 40px 64px; border-left: 0; border-top: 1px solid var(--cream-line); }
   .wk-title { font-size: 28px; }
   .wk-lines { margin-top: 32px; }

@@ -11,9 +11,7 @@
   },
   "dependencies": {
     "@fontsource/cormorant-upright": "^5.3.1",
-    "@fontsource/gaegu": "^5.3.1",
     "@fontsource/gowun-batang": "^5.3.1",
-    "@fontsource/mansalva": "^5.3.1",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
     "postprocessing": "^6.39.6",
