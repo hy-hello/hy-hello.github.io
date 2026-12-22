@@ -310,7 +310,6 @@ export default function App() {
             <span className="meta-caps">{t(profile.headline)}</span>
           </div>
           <div className="meta meta-caps meta-tr">{t(profile.ui.portfolio)}</div>
-          <div className="meta meta-caps meta-bl">{interests.fields.map((f) => t(f.name)).join(' · ')}</div>
           <div className="meta meta-caps meta-right">{t(profile.hello)}</div>
 
           <div className="about">

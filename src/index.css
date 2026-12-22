@@ -113,7 +113,6 @@ main { position: relative; z-index: 1; }
 .meta-tl { top: 35px; left: 39px; display: flex; flex-direction: column; }
 .meta-name { color: var(--ink-70); }
 .meta-tr { top: 35px; right: 39px; }
-.meta-bl { bottom: 35px; left: 39px; }
 .meta-right {
   top: 50%;
   right: 26px;
@@ -141,13 +140,14 @@ main { position: relative; z-index: 1; }
   color: var(--ink);
 }
 :lang(ko) .about-title { font-size: min(88px, 5.8vw, calc((100vw - 48px) / 8.6)); letter-spacing: 0; }
+/* the one-line pitch under the title: large and bold */
 .about-body {
-  max-width: 660px;
+  max-width: 920px;
   margin: 24px auto 0;
-  font: 500 clamp(15px, 1.05vw, 19px)/1.25 var(--serif);
+  font: 700 clamp(19px, 1.8vw, 30px)/1.3 var(--serif);
   color: var(--ink);
 }
-:lang(ko) .about-body { font-weight: 400; line-height: 1.55; }
+:lang(ko) .about-body { font-size: clamp(17px, 1.5vw, 26px); line-height: 1.6; }
 .about-links {
   display: flex;
   justify-content: center;
@@ -210,6 +210,8 @@ main { position: relative; z-index: 1; }
   letter-spacing: 0.02em;
   margin-bottom: 64px;
 }
+/* Korean section titles use the same clean sans as the company names and card titles */
+:lang(ko) .resume-title, :lang(ko) .works-title { font-family: var(--sans); letter-spacing: 0; }
 .tl { position: relative; }
 .tl::before {
   content: '';
@@ -324,8 +326,9 @@ main { position: relative; z-index: 1; }
 .wk-no { font: 400 13px/1 var(--sans); letter-spacing: 0.3em; color: var(--cream-40); }
 .wk-title { margin-top: 26px; font: 600 40.8px/1.06 var(--sans); letter-spacing: 0.01em; color: var(--bg); }
 .wk-tagline { margin-top: 12px; font: 400 14px/1.4 var(--sans); letter-spacing: 0.06em; color: var(--cream-60); }
-.wk-text { margin-top: 40px; max-width: 560px; font: 500 18px/1.45 var(--serif); color: var(--cream-90); }
-:lang(ko) .wk-text { font-weight: 400; font-size: 16px; line-height: 1.7; }
+/* card descriptions: a plain text face for reading (Korean keeps its serif) */
+.wk-text { margin-top: 40px; max-width: 560px; font: 400 17px/1.6 var(--sans); color: var(--cream-90); }
+:lang(ko) .wk-text { font-family: var(--serif); font-size: 16px; line-height: 1.7; }
 .wk-lines { margin-top: auto; }
 .wk-lines li {
   display: flex;
@@ -381,7 +384,7 @@ main { position: relative; z-index: 1; }
 /* ---------- phones and narrow windows ---------- */
 
 @media (max-width: 899px) {
-  .meta-right, .meta-bl { display: none; }
+  .meta-right { display: none; }
   .meta-tl { top: 56px; left: 24px; }
   .meta-tr { display: none; }
   .about { bottom: 15vh; }
