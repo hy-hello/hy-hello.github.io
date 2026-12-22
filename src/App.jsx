@@ -9,13 +9,30 @@ import { measure, scroll } from './scroll.js'
 // { "en": "...", "ko": "..." }; anything else (dates, links, tool names) is a plain value.
 const LANGS = ['en', 'ko']
 // narrow screens: the works card pane covers this share of the screen (character above it),
-// and grows up to PANE_MAX when the contact card needs more room
+// and grows up to PANE_MAX when the contact card needs more room. Both are shares of the
+// window with the browser's address bar fully open, the smallest it gets.
 const PANE_SHARE = 0.7
 const PANE_MAX = 0.78
 // phone browsers grow and shrink their address bar as you scroll (and bring it back when
 // you push past the end of the page); height changes smaller than this are taken as that
 // and do not re-lay the works section out
 const BAR_SLACK = 160
+
+// the window height with the address bar open (svh) and closed (lvh); plain innerHeight
+// where the browser does not know these units
+function barHeights() {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none'
+  document.body.appendChild(probe)
+  const read = (unit) => {
+    probe.style.height = '0px'
+    probe.style.height = `100${unit}`
+    return probe.offsetHeight || window.innerHeight
+  }
+  const out = { small: read('svh'), large: read('lvh') }
+  probe.remove()
+  return out
+}
 const STORAGE_KEY = 'lang'
 
 function initialLang() {
@@ -136,21 +153,25 @@ export default function App() {
       const pane = paneRef.current
       const track = trackRef.current
       // Narrow screens: the bottom pane takes PANE_SHARE of the screen and the character
-      // stands in the part above. The last card (contact) is stretched to fill the pane so it
-      // ends the scroll on its own; if its content is taller (short screens), the pane grows
-      // to fit it, up to PANE_MAX. The cards scroll up inside the pane at the same speed as
-      // the finger, so the section is one screen tall plus the part of the cards that does
-      // not fit in the pane. Wide screens keep the heights set in index.css.
+      // stands in the strip above. The strip keeps one height (in pixels) whatever the
+      // address bar does; when the bar folds away the pane gets the extra room. The last card
+      // (contact) is stretched to fill the pane so it ends the scroll on its own; if its
+      // content is taller (short screens), the pane grows to fit it, up to PANE_MAX. The cards
+      // scroll up inside the pane at the same speed as the finger, so the section is one
+      // screen tall plus the part of the cards that does not fit in the pane. Wide screens
+      // keep the layout set in index.css.
       const last = track ? track.lastElementChild : null
       let rise = 0
       let paneHeight = 0
+      let stripTop = 0
       if (!wide) {
         const vw = window.innerWidth
         const vh = window.innerHeight
         if (vw !== view.width || vh < view.low - BAR_SLACK || vh > view.high + BAR_SLACK) {
+          const bars = barHeights()
           view.width = vw
-          view.low = vh
-          view.high = vh
+          view.low = Math.min(vh, bars.small)
+          view.high = Math.max(vh, bars.large)
         } else {
           view.low = Math.min(view.low, vh)
           view.high = Math.max(view.high, vh)
@@ -163,18 +184,20 @@ export default function App() {
         const end = last.lastElementChild ? last.lastElementChild.getBoundingClientRect().bottom : top
         const content = end - top + (parseFloat(getComputedStyle(last).paddingBottom) || 0)
         paneHeight = Math.round(Math.min(Math.max(content, vh * PANE_SHARE), vh * PANE_MAX))
+        stripTop = Math.round(vh - paneHeight)
         const lastHeight = Math.max(content, paneHeight)
         rise = Math.max(0, track.offsetHeight - last.offsetHeight + lastHeight - paneHeight)
       }
       if (pane) {
-        const h = paneHeight ? `${paneHeight}px` : ''
-        if (pane.style.height !== h) pane.style.height = h
+        // the pane runs from the bottom of the strip to the bottom of the window
+        const t = stripTop ? `${stripTop}px` : ''
+        if (pane.style.top !== t) pane.style.top = t
       }
       if (last) {
         const h = paneHeight ? `${paneHeight}px` : ''
         if (last.style.minHeight !== h) last.style.minHeight = h
       }
-      scroll.pane = paneHeight
+      scroll.top = stripTop
       // sized on the tallest window, so the last card can always be reached; with the address
       // bar showing, the last few pixels of scroll just hold the end
       const height = wide ? '' : `${Math.round(view.high + rise)}px`

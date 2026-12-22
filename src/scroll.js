@@ -4,9 +4,9 @@
 //   1 → 2  through the experience section
 //   2 → 3  end of experience → start of the works section
 //   3 → 4  through the works section (cards slide sideways on wide screens)
-// `pane` is the height (CSS pixels) of the card pane at the bottom of narrow screens, so the
-// scene can put her in the middle of the part above it; 0 on wide screens.
-export const scroll = { t: 0, pane: 0 }
+// `top` is the height (CSS pixels) of the strip above the card pane on narrow screens, so
+// the scene can put her in the middle of it; 0 on wide screens.
+export const scroll = { t: 0, top: 0 }
 
 function clamp01(x) {
   return Math.min(1, Math.max(0, x))

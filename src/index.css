@@ -419,10 +419,10 @@ main { position: relative; z-index: 1; }
   html, body { overscroll-behavior-y: none; }
 
   /* phones: like the side-by-side split on wide screens, but stacked. The card pane rises
-     from the bottom; App.jsx makes it as tall as the last card and scrolls the cards up
-     inside it. She stands in the middle of the part above (Scene3D.jsx). */
+     from the bottom; App.jsx sets where it starts (a fixed strip above it for her, see
+     Scene3D.jsx) and scrolls the cards up inside it. */
   .works-title { top: 20px; left: 24px; font-size: 28px; }
-  .works-pane { top: auto; left: 0; width: auto; height: 70%; transform: translate3d(0, 100%, 0); }
+  .works-pane { top: 30%; left: 0; width: auto; transform: translate3d(0, 100%, 0); }
   .works-track { display: block; height: auto; }
   .wk-card { height: auto; padding: 30px 28px 32px; border-left: 0; border-top: 1px solid var(--cream-line); }
   .wk-card:first-child { border-top: 0; }

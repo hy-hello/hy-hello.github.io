@@ -64,8 +64,8 @@ const KEYS = [
 ]
 const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split']
 // Narrow screens stack the works section: the card pane covers the bottom of the screen
-// (its height comes from App.jsx through scroll.pane; 70% until it is measured) and she
-// stands in the middle of the part above, drawn about 80% as tall as that part
+// and she stands in the middle of the strip above it, drawn about 80% as tall as that strip
+// (its height in pixels comes from App.jsx through scroll.top; 30% until it is measured)
 const NARROW = window.matchMedia('(max-width: 899px)')
 const TAN = Math.tan((FOV / 2) * DEG)
 
@@ -84,6 +84,7 @@ const UP = new Vector3(0, 1, 0)
 const tmpDir = new Vector3()
 const tmpRight = new Vector3()
 const tmpUp = new Vector3()
+const tmpDelta = new Vector3()
 
 // turn a key into a camera position, a point to look at and a point to keep in focus
 // top: the share of the screen height above the card pane (narrow screens)
@@ -148,10 +149,12 @@ function Character({ still }) {
       r.y = still ? face : r.y + (face - r.y) * (1 - Math.exp(-dt * 5))
     }
     // walking target: 0 before the works cards, 1 while they slide past and for a while at
-    // the end of the page, then 0 (seconds spent at the end are counted in atEnd)
+    // the end of the page, then 0 (seconds spent at the end are counted in atEnd). She walks
+    // and breathes even when the device asks for reduced motion (a small loop in place);
+    // that setting only stops the camera's glide.
     a.atEnd = scroll.t >= END_T ? a.atEnd + dt : 0
     let goal = 0
-    if (!still && a.walk && a.atEnd < STOP_AFTER) goal = smooth(WALK_FROM, WALK_FULL, scroll.t)
+    if (a.walk && a.atEnd < STOP_AFTER) goal = smooth(WALK_FROM, WALK_FULL, scroll.t)
     // ease toward it so the step starts and stops softly even on a fast scroll
     const before = a.blend
     a.blend += (goal - a.blend) * (1 - Math.exp(-dt * 4))
@@ -159,7 +162,7 @@ function Character({ still }) {
     if (before === 0 && a.blend > 0) a.walk.time = 0 // start from the first step
     a.walk?.setEffectiveWeight(a.blend)
     a.idle?.setEffectiveWeight(1 - a.blend)
-    a.mixer.update(still ? 0 : dt)
+    a.mixer.update(dt)
   })
   return (
     <group ref={body} scale={MODEL_SCALE}>
@@ -221,6 +224,9 @@ const rig = {
   goal: { pos: new Vector3(), look: new Vector3(), focus: new Vector3(), blur: 0 },
   cur: { pos: new Vector3(), look: new Vector3(), focus: new Vector3(), blur: 0 },
   first: true,
+  // the canvas size and strip last frame, and the shot they gave (narrow screens)
+  size: { w: 0, h: 0, top: 1 },
+  was: { pos: new Vector3(), look: new Vector3(), focus: new Vector3(), blur: 0 },
 }
 
 function CameraRig({ still, dofRef }) {
@@ -228,8 +234,22 @@ function CameraRig({ still, dofRef }) {
   useFrame((_, dt) => {
     const { key, goal, cur } = rig
     keyAt(scroll.t, key)
-    const top = NARROW.matches ? 1 - (scroll.pane || size.height * 0.7) / size.height : 1
+    const top = NARROW.matches ? Math.min(1, (scroll.top || size.height * 0.3) / size.height) : 1
     place(key, size.width / size.height, top, goal)
+    // When the phone's address bar folds or unfolds the canvas changes height. The strip
+    // above the card pane keeps its pixel height, so her place on screen should not move:
+    // shift the gliding camera by exactly what the new size changed, instead of letting it
+    // glide there and back.
+    const was = rig.size
+    if (!rig.first && was.h && (was.w !== size.width || was.h !== size.height || was.top !== top)) {
+      place(key, was.w / was.h, was.top, rig.was)
+      cur.pos.add(tmpDelta.subVectors(goal.pos, rig.was.pos))
+      cur.look.add(tmpDelta.subVectors(goal.look, rig.was.look))
+      cur.focus.add(tmpDelta.subVectors(goal.focus, rig.was.focus))
+    }
+    was.w = size.width
+    was.h = size.height
+    was.top = top
     if (rig.first || still) {
       cur.pos.copy(goal.pos)
       cur.look.copy(goal.look)
