@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { scroll } from './scroll.js'
 import { Floaters } from './Floaters.jsx'
+import { Road, RoadFog } from './Road.jsx'
 import CREAM_URL from '../assets/models/hannah-image/Cream-Idle-Walk.glb?url'
 import CREAM_MOBILE_URL from '../assets/models/cream-mobile.glb?url'
 
@@ -33,6 +34,7 @@ const WALK_FROM = 2.15
 const WALK_FULL = 2.6
 const END_T = 3.99
 const STOP_AFTER = 10
+const STOP_AFTER_NARROW = 2
 // over the works section she turns to face the camera
 const FACE_FROM = 2.5
 const FACE_FULL = 3.0
@@ -52,7 +54,7 @@ const DEG = Math.PI / 180
 //   split narrow screens only: 1 = the card pane covers the bottom of the screen, so she is
 //         pulled back and shown whole in the middle of the part above it
 //   ease  soften the start and end of the move into this key
-const KEYS = [
+const KEYS_WIDE = [
   { t: 0, y: 0.8, az: 0, d: 2.3, lift: 0.04, x: 0, blur: 0, split: 0, close: 0 }, // first screen
   { t: 1, y: 1.0, az: -60, d: 0.62, lift: 0.03, x: -0.5, blur: 4, split: 0, close: 1, ease: true }, // face
   { t: 1.25, y: 0.8, az: -30, d: 0.86, lift: 0.06, x: -0.5, blur: 4, split: 0, close: 1 }, // shoulders and chest
@@ -63,6 +65,18 @@ const KEYS = [
   { t: 4, y: 0.6, az: 26, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1, close: 0 }, // end of works
 ]
 const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split', 'close']
+// Narrow screens show every section in the card pane, so the camera does no close-ups
+// there. From the first screen it pulls back and swings round to her right side while she
+// starts walking in place, then comes round to her front as the page goes on; a winding road
+// runs under her feet (see Road). Higher lift looks down onto the road. The works keys
+// keep split: 1 (she stands whole in the strip above the pane).
+const KEYS_NARROW = [
+  KEYS_WIDE[0],
+  { t: 0.7, y: 0.5, az: -90, d: 4.4, lift: 1.5, x: 0, blur: 0, split: 0, close: 0, ease: true }, // right side
+  { t: 2, y: 0.45, az: -45, d: 5.2, lift: 2.2, x: 0, blur: 0, split: 0, close: 0 }, // first signpost
+  { t: 3, y: 0.6, az: -20, d: 2.9, lift: 0.7, x: 0, blur: 0, split: 1, close: 0, ease: true }, // pane up
+  { t: 4, y: 0.6, az: 0, d: 2.9, lift: 0.7, x: 0, blur: 0, split: 1, close: 0 }, // contact: front
+]
 // close: 1 for the experience close-ups. On a tall screen the picture is narrow, so those
 // shots would fill it with one part of her; there the camera backs off in proportion to
 // the screen shape (about 2x on a phone, never more than PORTRAIT_FAR) to sweep over her
@@ -75,6 +89,7 @@ const NARROW = window.matchMedia('(max-width: 899px)')
 const TAN = Math.tan((FOV / 2) * DEG)
 
 function keyAt(t, out) {
+  const KEYS = NARROW.matches ? KEYS_NARROW : KEYS_WIDE
   let i = 0
   while (i < KEYS.length - 2 && t > KEYS[i + 1].t) i++
   const a = KEYS[i]
@@ -150,7 +165,8 @@ function Character({ still }) {
     const dt = Math.min(delta, 0.08)
     // turn toward the camera through the works section (she faces +z when not turned)
     if (body.current) {
-      const face = smooth(FACE_FROM, FACE_FULL, scroll.t) * Math.atan2(camera.position.x, camera.position.z)
+      // narrow screens: she keeps facing along her road; the camera comes round to her front
+      const face = NARROW.matches ? 0 : smooth(FACE_FROM, FACE_FULL, scroll.t) * Math.atan2(camera.position.x, camera.position.z)
       const r = body.current.rotation
       r.y = still ? face : r.y + (face - r.y) * (1 - Math.exp(-dt * 5))
     }
@@ -160,7 +176,10 @@ function Character({ still }) {
     // that setting only stops the camera's glide.
     a.atEnd = scroll.t >= END_T ? a.atEnd + dt : 0
     let goal = 0
-    if (a.walk && a.atEnd < STOP_AFTER) goal = smooth(WALK_FROM, WALK_FULL, scroll.t)
+    // narrow screens: she walks from the first bit of scroll and stops sooner at the end
+    if (NARROW.matches) {
+      if (a.walk && a.atEnd < STOP_AFTER_NARROW) goal = smooth(0.05, 0.4, scroll.t)
+    } else if (a.walk && a.atEnd < STOP_AFTER) goal = smooth(WALK_FROM, WALK_FULL, scroll.t)
     // ease toward it so the step starts and stops softly even on a fast scroll
     const before = a.blend
     a.blend += (goal - a.blend) * (1 - Math.exp(-dt * 4))
@@ -297,10 +316,12 @@ export default function Scene3D() {
   return (
     <Canvas dpr={[1, LIGHT ? 1.5 : 2]} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
       <Background />
+      <RoadFog />
       <Floaters />
       <hemisphereLight args={['#ffffff', '#f6e2d0', 1.4]} />
       <directionalLight position={[1.2, 2.2, 2]} intensity={2.2} />
       <directionalLight position={[-1.5, 1.2, -1]} intensity={0.8} color="#f9cddb" />
+      <Road />
       <FloorShadow />
       <Optional>
         <Suspense fallback={null}>
