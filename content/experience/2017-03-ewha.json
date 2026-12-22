@@ -9,8 +9,10 @@
     "en": "B.A. in International Studies (International Business & Economics Track), minor in Business Administration",
     "ko": "국제학 학사(국제경영·경제 트랙), 경영학 부전공"
   },
-  "summary": {
-    "en": "Graduated with a GPA of 4.07/4.5.",
-    "ko": "학점 4.07/4.5로 졸업했습니다."
-  }
+  "points": [
+    {
+      "en": "Cumulative GPA 4.07/4.5",
+      "ko": "전 학년 누적 평점 4.07/4.5"
+    }
+  ]
 }

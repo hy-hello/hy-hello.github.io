@@ -9,8 +9,22 @@
     "en": "Research Assistant, MCS Division",
     "ko": "MCS 부문 리서치 어시스턴트"
   },
-  "summary": {
-    "en": "Supported a semiconductor data transformation project through data standardization and product taxonomy design.",
-    "ko": "반도체 데이터 전환 프로젝트에서 데이터 표준화와 제품 분류 체계 설계를 지원했습니다."
-  }
+  "points": [
+    {
+      "en": "Supported semiconductor data transformation project, contributing to data standardization and system implementation",
+      "ko": "반도체 데이터 전환 프로젝트에서 데이터 표준화 및 시스템 구축 지원"
+    },
+    {
+      "en": "Analyzed datasets and structured product taxonomy for standardization",
+      "ko": "데이터셋 분석 및 표준화를 위한 제품 분류체계 정립"
+    },
+    {
+      "en": "Processed Excel data for LLM benchmark dataset",
+      "ko": "LLM 벤치마크 데이터셋 구축을 위한 엑셀 데이터 가공"
+    },
+    {
+      "en": "Developed documentation and presentation materials to support enterprise-wide system implementation",
+      "ko": "전사 시스템 도입을 위한 업무 문서 및 발표 자료 작성"
+    }
+  ]
 }

@@ -227,7 +227,8 @@ main { position: relative; z-index: 1; }
   width: 1px;
   background: var(--line);
 }
-.tl-item { position: relative; min-height: 70vh; }
+/* short entries keep their 70vh of scroll; long ones still leave a gap before the next */
+.tl-item { position: relative; min-height: 70vh; padding-bottom: 120px; }
 .tl-dot {
   position: absolute;
   left: -35px;
@@ -247,6 +248,12 @@ main { position: relative; z-index: 1; }
   font: 400 14px/1.6 var(--sans);
 }
 .tl-points li::before { content: '—'; position: absolute; left: 0; color: var(--ink-50); }
+.tl-points li + li { margin-top: 6px; }
+/* a group: a short heading with its own bullets under it */
+.tl-points .tl-group { padding-left: 0; }
+.tl-points .tl-group::before { content: none; }
+.tl-points .tl-group + li, .tl-points li + .tl-group { margin-top: 16px; }
+.tl-group-title { display: block; margin-bottom: 6px; font: 600 14px/1.6 var(--sans); }
 
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.9s ease, transform 0.9s ease; }
 .reveal.shown { opacity: 1; transform: none; }

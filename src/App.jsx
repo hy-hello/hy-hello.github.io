@@ -356,7 +356,20 @@ export default function App() {
                     <h3 className="tl-place">{t(item.org)}</h3>
                     <div className="tl-role">{t(item.role)}</div>
                     <ul className="tl-points">
-                      <li>{t(item.summary)}</li>
+                      {item.points.map((point) =>
+                        point.items ? (
+                          <li key={keyOf(point)} className="tl-group">
+                            <span className="tl-group-title">{t(point)}</span>
+                            <ul>
+                              {point.items.map((sub) => (
+                                <li key={keyOf(sub)}>{t(sub)}</li>
+                              ))}
+                            </ul>
+                          </li>
+                        ) : (
+                          <li key={keyOf(point)}>{t(point)}</li>
+                        ),
+                      )}
                     </ul>
                   </div>
                 </li>

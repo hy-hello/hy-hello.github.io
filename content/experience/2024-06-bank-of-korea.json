@@ -9,8 +9,14 @@
     "en": "Statistics Research Assistant, National B/S Team",
     "ko": "국민대차대조표팀 통계 연구보조원"
   },
-  "summary": {
-    "en": "Reconciled corporate disclosure data from DART with BOK statistics on construction in progress.",
-    "ko": "건설중인자산에 관한 전자공시(DART) 자료와 한국은행 통계를 대사했습니다."
-  }
+  "points": [
+    {
+      "en": "Reconciliation between corporate disclosure data from DART and BOK data for construction in progress",
+      "ko": "건설중인자산 관련 기업 전자공시(DART) 자료와 한국은행 자료 간 대사 및 불일치 내역 확인"
+    },
+    {
+      "en": "Served as a fast learner, surveying data quickly and meticulously",
+      "ko": "업무를 빠르게 습득하고 신속하고 꼼꼼하게 자료 조사 수행"
+    }
+  ]
 }
