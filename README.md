@@ -1,6 +1,6 @@
 # 김혜연의 개인 프로필 사이트
 
-공개 주소는 `https://hy-hello.github.io`입니다. 아직 정하지 않은 시안은 `https://hy-hello.github.io/v3/`(배경, 비교 페이지는 `/v3/bg-drafts.html`)과 `https://hy-hello.github.io/v4/`(Cream 캐릭터)에서 볼 수 있습니다.
+공개 주소는 `https://hy-hello.github.io`입니다. 다음 버전 v4(Cream 캐릭터, 떠다니는 파스텔 오브제 배경)는 `https://hy-hello.github.io/v4/`에서 볼 수 있습니다. v3(이전 캐릭터와 배경 시안 4개)는 태그 `v3-bg-drafts`로 보관하며, `v3` 브랜치가 남아 있는 동안 `/v3/`에서도 볼 수 있습니다.
 
 ## 내 컴퓨터에서 보기
 
