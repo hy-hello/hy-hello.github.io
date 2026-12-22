@@ -1,9 +1,5 @@
-# Builds the site for GitHub Pages: main at https://hy-hello.github.io/ and each draft
-# branch listed in `drafts` below (if it still exists) under its own path, e.g. /v5/.
-# A push to any of them rebuilds all of them, so the address always shows the latest of
-# every version. To publish a draft branch, add it to both lists (on.push.branches and
-# drafts) and to the github-pages environment's allowed branches. Since 2026-12-22 there
-# are none: v3 and v4 were decided, and v4 is main (old versions are kept as tags).
+# Builds main and publishes it to GitHub Pages (https://hy-hello.github.io/).
+# Runs on every push to main, so a merged PR shows up on the site a few minutes later.
 name: Pages
 
 on:
@@ -26,38 +22,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: main
-          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
-      - name: Build main and the draft branches
-        run: |
-          set -euo pipefail
-          site="$RUNNER_TEMP/site"
-          drafts=""   # draft branches to publish next to main, e.g. "v5 v6"
-          npm ci
-          npm run build -- --base /
-          mv dist "$site"
-          for v in $drafts; do
-            if ! git rev-parse --verify --quiet "origin/$v" > /dev/null; then
-              echo "no $v branch, skipped"
-              continue
-            fi
-            git worktree add "$RUNNER_TEMP/$v" "origin/$v"
-            (
-              cd "$RUNNER_TEMP/$v"
-              npm ci
-              npm run build -- --base "/$v/"
-            )
-            mv "$RUNNER_TEMP/$v/dist" "$site/$v"
-          done
-          du -sh "$site"
+      - run: npm ci
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: ${{ runner.temp }}/site
+          path: dist
 
   deploy:
     needs: build

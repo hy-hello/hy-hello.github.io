@@ -1,12 +1,19 @@
 import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react'
-import profile from './data/profile.json'
-import timeline from './data/timeline.json'
-import projects from './data/projects.json'
-import interests from './data/interests.json'
+import profile from '../content/profile.json'
+import labels from '../content/labels.json'
+import interests from '../content/interests.json'
 import { measure, scroll } from './scroll.js'
 
-// All content lives in src/data/*.json. Text that differs by language is written as
-// { "en": "...", "ko": "..." }; anything else (dates, links, tool names) is a plain value.
+// All text on the page lives in content/ at the top of the repo. Text that differs by
+// language is written as { "en": "...", "ko": "..." }; anything else (dates, links, tool
+// names) is a plain value. Experience and projects keep one file per item; they are shown
+// newest first by their start date ("2025.10"), so adding one is just adding a file.
+const newestFirst = (files) =>
+  Object.entries(files)
+    .sort(([pathA, a], [pathB, b]) => b.start.localeCompare(a.start) || pathB.localeCompare(pathA))
+    .map(([, item]) => item)
+const timeline = newestFirst(import.meta.glob('../content/experience/*.json', { eager: true, import: 'default' }))
+const projects = newestFirst(import.meta.glob('../content/projects/*.json', { eager: true, import: 'default' }))
 const LANGS = ['en', 'ko']
 // narrow screens: the works card pane covers this share of the screen (character above it),
 // and grows up to PANE_MAX when the contact card needs more room. Both are shares of the
@@ -126,7 +133,7 @@ function GitHubIcon() {
 export default function App() {
   const [lang, setLang] = useState(initialLang)
   const t = (value) => (value && typeof value === 'object' ? value[lang] ?? value.en : value)
-  const period = (item) => `${item.start} – ${item.end ?? t(profile.ui.present)}`
+  const period = (item) => `${item.start} – ${item.end ?? t(labels.present)}`
   const heroRef = useRef(null)
   const resumeRef = useRef(null)
   const worksRef = useRef(null)
@@ -293,8 +300,8 @@ export default function App() {
             <GitHubIcon />
           </a>
         )}
-        <button type="button" className="lang-toggle" onClick={switchLang} title={t(profile.ui.switchLabel)}>
-          <span lang={other}>{t(profile.ui.switchTo)}</span>
+        <button type="button" className="lang-toggle" onClick={switchLang} title={t(labels.switchLabel)}>
+          <span lang={other}>{t(labels.switchTo)}</span>
         </button>
       </div>
 
@@ -309,11 +316,11 @@ export default function App() {
             <span className="meta-name">{t(profile.name)}</span>
             <span className="meta-caps">{t(profile.headline)}</span>
           </div>
-          <div className="meta meta-caps meta-tr">{t(profile.ui.portfolio)}</div>
+          <div className="meta meta-caps meta-tr">{t(labels.portfolio)}</div>
           <div className="meta meta-caps meta-right">{t(profile.hello)}</div>
 
           <div className="about">
-            <h1 className="about-title">{t(profile.ui.aboutTitle)}</h1>
+            <h1 className="about-title">{t(labels.aboutTitle)}</h1>
             <p className="about-body">{t(profile.subtitle)}</p>
             <ul className="about-links">
               {profile.links.map((l) => (
@@ -324,13 +331,13 @@ export default function App() {
                 </li>
               ))}
               <li>
-                <a href={`mailto:${profile.email}`}>{t(profile.ui.email)}</a>
+                <a href={`mailto:${profile.email}`}>{t(labels.email)}</a>
               </li>
             </ul>
           </div>
 
           <div className="scroll-cue" aria-hidden="true">
-            <span className="scroll-cue-label">{t(profile.ui.scroll)}</span>
+            <span className="scroll-cue-label">{t(labels.scroll)}</span>
             <span className="scroll-cue-line" />
           </div>
         </header>
@@ -338,7 +345,7 @@ export default function App() {
         <section id="experience" className="resume" ref={resumeRef} aria-labelledby="experience-title">
           <div className="resume-col">
             <h2 id="experience-title" className="resume-title reveal">
-              {t(profile.ui.experience)}
+              {t(labels.experience)}
             </h2>
             <ol className="tl">
               {timeline.map((item) => (
@@ -367,7 +374,7 @@ export default function App() {
         >
           <div className="works-stick">
             <h2 id="works-title" className="works-title">
-              {t(profile.ui.works)}
+              {t(labels.works)}
             </h2>
             <div className="works-pane" ref={paneRef}>
               <div className="works-track" ref={trackRef}>
@@ -396,7 +403,7 @@ export default function App() {
                           ))}
                         </ul>
                         <p className="wk-foot">
-                          <span className="wk-foot-label">{t(profile.ui.period)}</span>
+                          <span className="wk-foot-label">{t(labels.period)}</span>
                           <span className="wk-foot-val">{period(c.item)}</span>
                         </p>
                       </>
@@ -404,8 +411,8 @@ export default function App() {
 
                     {c.kind === 'interests' && (
                       <>
-                        <h3 className="wk-title">{t(profile.ui.interests)}</h3>
-                        <span className="wk-tagline">{t(profile.ui.learning)}</span>
+                        <h3 className="wk-title">{t(labels.interests)}</h3>
+                        <span className="wk-tagline">{t(labels.learning)}</span>
                         <p className="wk-text">{t(interests.learning)}</p>
                         <ul className="wk-lines">
                           {interests.fields.map((f) => (
@@ -416,7 +423,7 @@ export default function App() {
                           ))}
                         </ul>
                         <p className="wk-foot">
-                          <span className="wk-foot-label">{t(profile.ui.tools)}</span>
+                          <span className="wk-foot-label">{t(labels.tools)}</span>
                           <span className="wk-foot-val">{interests.tools.map((tool) => t(tool)).join(' · ')}</span>
                         </p>
                       </>
@@ -424,14 +431,14 @@ export default function App() {
 
                     {c.kind === 'contact' && (
                       <>
-                        <h3 className="wk-title">{t(profile.ui.contact)}</h3>
+                        <h3 className="wk-title">{t(labels.contact)}</h3>
                         <span className="wk-tagline">{t(profile.contactNote)}</span>
                         <ul className="wk-lines">
                           <li>
                             <a className="wk-line-name" href={`mailto:${profile.email}`}>
                               {profile.email}
                             </a>
-                            <span className="wk-line-accent">{t(profile.ui.email)}</span>
+                            <span className="wk-line-accent">{t(labels.email)}</span>
                           </li>
                           {profile.links.map((l) => (
                             <li key={l.href}>
@@ -453,7 +460,7 @@ export default function App() {
                 <span style={{ transform: `scaleX(${Math.max(0.2, progress)})` }} />
               </div>
               <span className="works-keep" aria-hidden="true" style={{ opacity: progress > 0.95 ? 0 : 1 }}>
-                {t(profile.ui.keepScrolling)}
+                {t(labels.keepScrolling)}
               </span>
             </div>
           </div>
