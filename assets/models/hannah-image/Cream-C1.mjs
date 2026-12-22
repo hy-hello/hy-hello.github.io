@@ -1,10 +1,10 @@
 /**
- * Three.js integration. Place this file beside Cream-Idle-Walk.glb.
+ * Three.js integration. Place this file beside Cream-C1.glb.
  *
  * import * as THREE from 'three';
  * import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
- * import { attachScrollWalk } from './Cream-Idle-Walk.mjs';
- * const gltf = await new GLTFLoader().loadAsync(new URL('./Cream-Idle-Walk.glb', import.meta.url).href);
+ * import { attachScrollWalk } from './Cream-C1.mjs';
+ * const gltf = await new GLTFLoader().loadAsync(new URL('./Cream-C1.glb', import.meta.url).href);
  * scene.add(gltf.scene);
  * const avatar = attachScrollWalk(THREE, gltf);
  * // In the existing animation loop, before rendering, call avatar.update(deltaSeconds).

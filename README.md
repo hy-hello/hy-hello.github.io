@@ -22,9 +22,9 @@
 
 ## 캐릭터
 
-- 캐릭터 Cream의 원본 폴더는 [`assets/models/hannah-image/`](assets/models/hannah-image)입니다. 넓은 화면은 그 안의 `Cream-Idle-Walk.glb`를 그대로 씁니다.
+- 캐릭터 Cream의 원본 폴더는 [`assets/models/hannah-image/`](assets/models/hannah-image)입니다. 넓은 화면은 그 안의 `Cream-C1.glb`를 그대로 씁니다.
 - 휴대폰·태블릿은 이미지를 줄이고 압축한 `assets/models/cream-mobile.glb`를 씁니다. 모델을 바꾸면 이 파일도 다시 만듭니다.
-- 폴더의 `index.html`, `Cream-Idle-Walk.mjs`, 미리보기 그림과 영상은 원본 보관용이며 사이트에는 쓰지 않습니다.
+- 폴더의 `index.html`, `Cream-C1.mjs`, 미리보기 그림과 영상은 원본 보관용이며 사이트에는 쓰지 않습니다.
 
 ## 글꼴과 참고
 

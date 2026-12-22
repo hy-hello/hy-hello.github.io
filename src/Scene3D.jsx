@@ -7,7 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { scroll } from './scroll.js'
 import { Floaters } from './Floaters.jsx'
 import { Road, RoadFog } from './Road.jsx'
-import CREAM_URL from '../assets/models/hannah-image/Cream-Idle-Walk.glb?url'
+import CREAM_URL from '../assets/models/hannah-image/Cream-C1.glb?url'
 import CREAM_MOBILE_URL from '../assets/models/cream-mobile.glb?url'
 
 // v5 scene: the full-body character "Cream" (no bag, the revised model in assets/models/hannah-image) stands behind the page. Scrolling moves

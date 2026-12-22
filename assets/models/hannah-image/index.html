@@ -25,7 +25,7 @@ footer{font-size:14px}aside{height:3px;background:#dccfc0;flex:1;max-width:36vw}
 const el=id=>document.getElementById(id), msg=el('msg'), button=el('angle');
 async function start(){
  if(location.protocol==='file:'){msg.textContent='README.txt에 따라 로컬 서버에서 열어 주세요. 영상은 Walk-preview.mp4에서 바로 볼 수 있어요.';return}
- const [T,{GLTFLoader},{attachScrollWalk}]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('./Cream-Idle-Walk.mjs')]);
+ const [T,{GLTFLoader},{attachScrollWalk}]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('./Cream-C1.mjs')]);
  const canvas=document.querySelector('canvas'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);
@@ -33,7 +33,7 @@ async function start(){
  const key=new T.DirectionalLight(0xfff3e0,2.1);key.position.set(-3,5,4);
  const rim=new T.DirectionalLight(0xffe6ce,2.2);rim.position.set(3,4,-3);
  scene.add(key,rim,new T.HemisphereLight(0xfffaff,0xe6d4c5,1.8));
- const gltf=await new GLTFLoader().loadAsync('./Cream-Idle-Walk.glb');
+ const gltf=await new GLTFLoader().loadAsync('./Cream-C1.glb');
  const pivot=new T.Group();pivot.add(gltf.scene);scene.add(pivot);
  const shade=document.createElement('canvas');shade.width=shade.height=128;
  const ctx=shade.getContext('2d'),g=ctx.createRadialGradient(64,64,0,64,64,64);
