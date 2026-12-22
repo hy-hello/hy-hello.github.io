@@ -3,28 +3,28 @@
     {
       "name": { "en": "Energy transition", "ko": "에너지 전환" },
       "text": {
-        "en": "Large-scale renewable projects like offshore wind, and the stakeholder work that gets them built.",
-        "ko": "해상풍력 같은 대규모 재생에너지 프로젝트, 그리고 그것을 실현시키는 이해관계자 협력"
+        "en": "Large-scale renewable energy projects like offshore wind, and the stakeholder collaboration that makes them possible.",
+        "ko": "해상풍력 등 대규모 재생에너지 사업과 사업 추진을 위한 이해관계자 간 협력"
       }
     },
     {
-      "name": { "en": "Global health", "ko": "글로벌 헬스" },
+      "name": { "en": "Global health", "ko": "국제보건" },
       "text": {
         "en": "How research funding and grants turn into real-world impact.",
-        "ko": "연구비와 그랜트가 실제 세상의 변화로 이어지는 과정"
+        "ko": "연구비 지원이 보건 현장의 변화로 이어지는 과정"
       }
     },
     {
       "name": { "en": "Vibe coding", "ko": "바이브 코딩" },
       "text": {
         "en": "Directing AI agents to turn ideas into working products, without a traditional engineering background.",
-        "ko": "개발 전공 없이 AI 에이전트에게 지시해 아이디어를 실제로 작동하는 결과물로 만드는 일"
+        "ko": "비전공자로서 AI 에이전트를 활용해 아이디어를 실제로 쓸 수 있는 제품으로 구현하는 일"
       }
     }
   ],
   "learning": {
-    "en": "Building this profile site end to end with an AI coding agent: scoping the content, writing clear briefs, reviewing the output, and iterating until it ships. The same project-management loop I run at work, applied to software.",
-    "ko": "AI 코딩 에이전트와 함께 이 프로필 사이트를 처음부터 끝까지 만들고 있습니다. 내용의 범위를 정하고, 명확하게 지시하고, 결과물을 검토하며 배포될 때까지 다듬습니다. 업무에서 해온 프로젝트 관리 방식을 소프트웨어에 그대로 적용하고 있습니다."
+    "en": "Improving this site with an AI coding agent: scoping the content, writing clear briefs, reviewing the output, and refining each update before it goes live. It’s the same project-management loop I run at work, applied to software.",
+    "ko": "AI 코딩 에이전트와 함께 이 사이트를 개선하고 있습니다. 어떤 내용을 담을지 정하고, 작업을 구체적으로 요청한 뒤 결과물을 검토하고 다듬어 배포합니다. 업무에서 익힌 프로젝트 관리 방식을 소프트웨어 개발에도 적용하고 있습니다."
   },
   "tools": [
     { "en": "Claude Code", "ko": "Claude Code" },

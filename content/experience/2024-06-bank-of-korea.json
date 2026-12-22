@@ -10,7 +10,7 @@
     "ko": "국민대차대조표팀 통계 연구보조원"
   },
   "summary": {
-    "en": "Reconciled corporate disclosure data (DART) with BOK statistics on construction in progress.",
-    "ko": "건설중인자산 항목에서 전자공시(DART) 자료와 한국은행 통계를 대사했습니다."
+    "en": "Reconciled corporate disclosure data from DART with BOK statistics on construction in progress.",
+    "ko": "건설중인자산에 관한 전자공시(DART) 자료와 한국은행 통계를 대사했습니다."
   }
 }
