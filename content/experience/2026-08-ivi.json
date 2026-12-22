@@ -9,8 +9,22 @@
     "en": "Project Administrator, Science Unit",
     "ko": "사이언스 유닛 프로젝트 운영관리 담당자"
   },
-  "summary": {
-    "en": "Manage research grants, project budgets, and financial reporting for global public health projects.",
-    "ko": "국제보건 프로젝트의 연구비와 예산을 관리하고 재무 보고를 담당합니다."
-  }
+  "points": [
+    {
+      "en": "Manage budgets and financial reporting for global public health research grants, in line with IVI and sponsor guidelines",
+      "ko": "IVI 및 연구비 지원기관 지침에 따른 국제보건 연구과제 예산 관리 및 재무 보고"
+    },
+    {
+      "en": "Monitor project expenditures and resource (FTE) use, analyze financial status, and advise project teams on grant spending",
+      "ko": "과제별 연구비 집행 및 인력 투입(FTE) 현황 모니터링, 재무상태 분석 및 연구팀 대상 연구비 집행 자문"
+    },
+    {
+      "en": "Support the full grant cycle, from budget justification for proposals to close-out, including sub-awards, MOUs and contracts, and IRB approvals",
+      "ko": "연구제안서 예산 산출 근거 작성부터 과제 종료까지 연구비 관리 전 과정 지원(하위 연구비 지원 협약, MOU 및 계약 체결, IRB 승인 포함)"
+    },
+    {
+      "en": "Coordinate procurement, fund disbursement, and stakeholder meetings that keep research projects on track",
+      "ko": "연구과제의 원활한 추진을 위한 조달, 연구비 지급 및 이해관계자 회의 조율"
+    }
+  ]
 }

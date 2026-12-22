@@ -9,8 +9,42 @@
     "en": "Business Development Intern, Hanbando Offshore Wind Project",
     "ko": "한반도 해상풍력 프로젝트 사업개발 인턴"
   },
-  "summary": {
-    "en": "Led procurement and assigned workstreams end to end on a roughly 1.1GW offshore wind project, one of South Korea’s largest renewable energy projects.",
-    "ko": "국내 최대 규모의 재생에너지 사업 중 하나인 약 1.1GW 해상풍력 프로젝트에서 조달을 비롯해 맡은 업무를 처음부터 끝까지 주도했습니다."
-  }
+  "intro": {
+    "en": "A $5 billion offshore wind project in Incheon, one of Korea’s largest renewable energy initiatives",
+    "ko": "국내 최대 규모의 재생에너지 사업 중 하나인 인천 7조원 규모 해상풍력 프로젝트"
+  },
+  "points": [
+    {
+      "en": "Business Development & Project Delivery",
+      "ko": "사업개발 및 프로젝트 수행",
+      "items": [
+        {
+          "en": "Led end-to-end procurement and project management for strategic Business Development initiatives, managing SOW development, tendering, technical evaluation, contract negotiation, vendor management, and project delivery",
+          "ko": "전략적 사업개발 과제의 조달 및 프로젝트 관리 전 과정 주도(과업지시서(SOW) 작성, 입찰, 기술평가, 계약 협상, 협력업체 관리, 프로젝트 수행)"
+        },
+        {
+          "en": "Designed Local Cooperation Council, developing its governance framework and stakeholder engagement model to support community relations for a large-scale offshore wind project",
+          "ko": "대규모 해상풍력 프로젝트의 지역사회 협력 강화를 위한 지역협력협의회 설계 및 운영 체계·이해관계자 참여 방안 마련"
+        },
+        {
+          "en": "Developed strategic partnerships with universities, government agencies, and external organizations, driving regional collaboration initiatives and MOU development",
+          "ko": "대학, 정부기관 및 외부 단체와 전략적 협력관계 구축, 지역 협력사업 추진 및 MOU 마련 주도"
+        }
+      ]
+    },
+    {
+      "en": "Business Operations & Governance",
+      "ko": "사업 운영 및 거버넌스",
+      "items": [
+        {
+          "en": "Served as the Finance & Compliance focal point, managing budgets, governance processes (IDD/AMS), headquarters reporting, and cross-functional coordination across procurement, legal, finance, communications, and global HQ",
+          "ko": "재무·컴플라이언스 담당 창구로서 예산 및 거버넌스 절차(IDD/AMS) 관리, 본사 보고, 조달·법무·재무·커뮤니케이션 부서 및 글로벌 본사(HQ) 간 업무 조율"
+        },
+        {
+          "en": "Managed corporate communication initiatives, overseeing vendor management, budget planning, corporate branding, and regional outreach activities",
+          "ko": "기업 커뮤니케이션 업무 총괄 및 협력업체 관리, 예산 수립, 기업 브랜딩, 지역사회 소통 활동 관리"
+        }
+      ]
+    }
+  ]
 }

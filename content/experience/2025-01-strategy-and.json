@@ -9,8 +9,22 @@
     "en": "Research Assistant",
     "ko": "리서치 어시스턴트"
   },
-  "summary": {
-    "en": "Supported a global automaker’s market entry strategy for Southeast Asia through dealer network research and KPI modeling.",
-    "ko": "글로벌 완성차 기업의 동남아시아 시장 진출 전략 수립을 위해 딜러망 조사와 KPI 모델링을 지원했습니다."
-  }
+  "points": [
+    {
+      "en": "Supported global automotive market entry strategy, focusing on dealer network and channel across SEA",
+      "ko": "동남아시아 지역 딜러망 및 유통 채널을 중심으로 글로벌 완성차 기업의 시장 진출 전략 수립 지원"
+    },
+    {
+      "en": "Conducted market research and benchmarked dealer networks",
+      "ko": "시장 조사 및 딜러망 벤치마킹 수행"
+    },
+    {
+      "en": "Analyzed OEM-dealer contracts and supported KPI modeling",
+      "ko": "완성차 제조사(OEM)와 딜러 간 계약서 분석 및 KPI 모델링 지원"
+    },
+    {
+      "en": "Synthesized research and global expert interviews into client-ready presentation materials",
+      "ko": "조사 결과와 글로벌 전문가 인터뷰 내용을 종합해 고객사 보고용 발표 자료 작성"
+    }
+  ]
 }
