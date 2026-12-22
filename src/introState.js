@@ -28,7 +28,7 @@ export const AIM_Y = 0.8
 const VIEW_H = 2 * 2.3 * Math.tan((15 * Math.PI) / 180)
 // the drawing's eyes: the middle between them (from the top left), the distance between them
 // as a share of the picture height, and the tilt of the line through them
-export const DRAWN = { x: 0.5087, y: 0.4862, gap: 0.0838, tilt: -0.207 }
+export const DRAWN = { x: 0.5516, y: 0.4192, gap: 0.1064, tilt: 0.013 }
 // the same for the 3D model standing in Idle, in scene units (already scaled to 1.17 tall)
 const MODEL = { x: 0.006, y: 1.029, z: 0.09, gap: 0.0698, tilt: 0.022 }
 const BEHIND = 0.24 // how far behind the print she waits: deeper than her body
@@ -59,6 +59,7 @@ export const gate = {
   uCardEye: { value: new Vector3() },
   uHalf: { value: new Vector2() },
   uAppear: { value: 0 },
+  uSill: { value: 0 },
 }
 
 const target = new Vector3()
@@ -97,7 +98,7 @@ function step(p, aspect) {
   const go = smooth(part([0.08, 0.72], j))
   const air = Math.sin(Math.PI * part([0.1, 0.84], j))
   const settle = Math.sin(Math.PI * part([0.8, 1], j))
-  s.pos.set(mix(x0, 0, go), mix(y0, 0, go) + 0.1 * air - 0.02 * crouch - 0.012 * settle, mix(z0, 0, go) + 0.62 * air * air)
+  s.pos.set(mix(x0, 0, go), mix(y0, 0, go) + 0.03 * air - 0.02 * crouch - 0.012 * settle, mix(z0, 0, go) + 0.4 * air * air)
   s.rot = [0.1 * air, 0.32 * Math.sin(2 * Math.PI * part([0.08, 0.84], j)), mix(tilt, 0, smooth(part([0.05, 0.5], j)))]
   s.scale = mix(size0, 1, go)
   s.stride = smooth(part([0.12, 0.34], j)) * (1 - smooth(part([0.62, 0.88], j)))
@@ -115,7 +116,7 @@ export const FRONT = /* glsl */ `
     return mix(mix(inHash(i), inHash(i + vec2(1.0, 0.0)), f.x), mix(inHash(i + vec2(0.0, 1.0)), inHash(i + 1.0), f.x), f.y);
   }
   float inEdge(vec2 q, float amount) {
-    vec2 d = (q - vec2(${DRAWN.x}, ${1 - DRAWN.y})) * vec2(${PIC_ASPECT}, 1.0);
+    vec2 d = (q - vec2(${DRAWN.x.toFixed(4)}, ${(1 - DRAWN.y).toFixed(4)})) * vec2(${PIC_ASPECT}, 1.0);
     float n = inNoise(q * vec2(4.5, 6.0)) * 0.65 + inNoise(q * vec2(13.0, 17.0)) * 0.35;
     return amount * 1.24 - length(d) - n * 0.22;
   }
@@ -140,6 +141,7 @@ export function throughPicture(material) {
         uniform vec3 uCardEye;
         uniform vec2 uHalf;
         uniform float uAppear;
+        uniform float uSill;
         ${FRONT}`,
       )
       .replace(
@@ -149,7 +151,7 @@ export function throughPicture(material) {
           vec3 a = (uCard * vec4(vInWorld, 1.0)).xyz;
           // where the line from the camera to this point crosses the print
           vec2 hit = uCardEye.xy + (a.xy - uCardEye.xy) * (uCardEye.z / max(1e-4, uCardEye.z - a.z));
-          if (a.z < 0.0 && (abs(hit.x) > uHalf.x || abs(hit.y) > uHalf.y)) discard;
+          if (a.z < -uSill && (abs(hit.x) > uHalf.x || abs(hit.y) > uHalf.y)) discard;
           if (uAppear < 1.0 && inFront(hit / (2.0 * uHalf) + 0.5, uAppear, 0.03) <= inHash(gl_FragCoord.xy) * 0.98 + 0.01) discard;
         }`,
       )
@@ -182,6 +184,8 @@ export function tick(aspect, eye, dt, still) {
   gate.uHalf.value.set(s.card.w / 2, s.card.h / 2)
   // until the 3D model has loaded the drawing stays in the picture
   gate.uAppear.value = s.hasAvatar ? part(APPEAR, s.p) : 0
+  // as she steps through, the rest of her follows at once: no leg is left cut by the frame
+  gate.uSill.value = 0.9 * smooth(part([0.635, 0.655], s.p))
   // once the print has faded there is no window left to look through
   gate.uGate.value = s.done || s.card.fade <= 0 ? 0 : 1
 }

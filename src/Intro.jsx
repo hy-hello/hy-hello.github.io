@@ -124,7 +124,7 @@ function pictureMaterial([photo, toon, back, mask]) {
         float on = smoothstep(0.0, 0.06, uFront) * (1.0 - smoothstep(0.85, 1.0, uFront));
         float k = (e - 0.08) / 0.04; // squared by hand: pow() of a negative number is undefined
         color += vec3(1.0, 0.72, 0.28) * 0.2 * on * exp(-k * k);
-        float on2 = smoothstep(0.0, 0.05, uAppear) * (1.0 - smoothstep(0.8, 1.0, uAppear));
+        float on2 = smoothstep(0.15, 0.4, uAppear) * (1.0 - smoothstep(0.8, 1.0, uAppear));
         float k2 = inEdge(vQ, uAppear) / 0.05;
         color += vec3(1.0, 0.8, 0.4) * 0.35 * on2 * exp(-k2 * k2);
         // soft edge, so the tilted picture has no steps along its sides
