@@ -53,16 +53,21 @@ const DEG = Math.PI / 180
 //         pulled back and shown whole in the middle of the part above it
 //   ease  soften the start and end of the move into this key
 const KEYS = [
-  { t: 0, y: 0.8, az: 0, d: 2.3, lift: 0.04, x: 0, blur: 0, split: 0 }, // first screen
-  { t: 1, y: 1.0, az: -60, d: 0.62, lift: 0.03, x: -0.5, blur: 4, split: 0, ease: true }, // face
-  { t: 1.25, y: 0.8, az: -30, d: 0.86, lift: 0.06, x: -0.5, blur: 4, split: 0 }, // shoulders and chest
-  { t: 1.5, y: 0.56, az: 5, d: 0.92, lift: 0.08, x: -0.5, blur: 4, split: 0 }, // waist and hands
-  { t: 1.75, y: 0.3, az: 40, d: 0.9, lift: 0.14, x: -0.5, blur: 4, split: 0 }, // knees
-  { t: 2, y: 0.08, az: 70, d: 0.82, lift: 0.24, x: -0.5, blur: 4, split: 0 }, // feet
-  { t: 3, y: 0.6, az: 14, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1, ease: true }, // works: whole figure
-  { t: 4, y: 0.6, az: 26, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1 }, // end of works
+  { t: 0, y: 0.8, az: 0, d: 2.3, lift: 0.04, x: 0, blur: 0, split: 0, close: 0 }, // first screen
+  { t: 1, y: 1.0, az: -60, d: 0.62, lift: 0.03, x: -0.5, blur: 4, split: 0, close: 1, ease: true }, // face
+  { t: 1.25, y: 0.8, az: -30, d: 0.86, lift: 0.06, x: -0.5, blur: 4, split: 0, close: 1 }, // shoulders and chest
+  { t: 1.5, y: 0.56, az: 5, d: 0.92, lift: 0.08, x: -0.5, blur: 4, split: 0, close: 1 }, // waist and hands
+  { t: 1.75, y: 0.3, az: 40, d: 0.9, lift: 0.14, x: -0.5, blur: 4, split: 0, close: 1 }, // knees
+  { t: 2, y: 0.08, az: 70, d: 0.82, lift: 0.24, x: -0.5, blur: 4, split: 0, close: 1 }, // feet
+  { t: 3, y: 0.6, az: 14, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1, close: 0, ease: true }, // works: whole figure
+  { t: 4, y: 0.6, az: 26, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1, close: 0 }, // end of works
 ]
-const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split']
+const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split', 'close']
+// close: 1 for the experience close-ups. On a tall screen the picture is narrow, so those
+// shots would fill it with one part of her; there the camera backs off in proportion to
+// the screen shape (about 2x on a phone, never more than PORTRAIT_FAR) to sweep over her
+// from further away. Wide screens are unchanged.
+const PORTRAIT_FAR = 2.2
 // Narrow screens stack the works section: the card pane covers the bottom of the screen
 // and she stands in the middle of the strip above it, drawn about 80% as tall as that strip
 // (its height in pixels comes from App.jsx through scroll.top; 30% until it is measured)
@@ -91,9 +96,10 @@ const tmpDelta = new Vector3()
 function place(key, aspect, top, shot) {
   const az = key.az * DEG
   const split = top < 1 ? key.split : 0
-  const d = key.d + (1.17 / (0.8 * top * 2 * TAN) - key.d) * split
+  const far = aspect < 1 ? 1 + (Math.min(PORTRAIT_FAR, 1 / aspect) - 1) * key.close : 1
+  const d = key.d * far + (1.17 / (0.8 * top * 2 * TAN) - key.d * far) * split
   shot.focus.set(0, key.y, 0)
-  shot.pos.set(Math.sin(az) * d, key.y + key.lift, Math.cos(az) * d)
+  shot.pos.set(Math.sin(az) * d, key.y + key.lift * far, Math.cos(az) * d)
   tmpDir.copy(shot.focus).sub(shot.pos).normalize()
   tmpRight.crossVectors(tmpDir, UP).normalize()
   // aiming to the right of her moves her to the left of the screen; this offset puts her
