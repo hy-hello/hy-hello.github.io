@@ -1,11 +1,14 @@
 # Builds the site for GitHub Pages: main at https://hy-hello.github.io/ and each draft
-# branch that still exists (v3, v4) under its own path, e.g. /v4/. A push to any of
-# them rebuilds all of them, so the address always shows the latest of every version.
+# branch listed in `drafts` below (if it still exists) under its own path, e.g. /v5/.
+# A push to any of them rebuilds all of them, so the address always shows the latest of
+# every version. To publish a draft branch, add it to both lists (on.push.branches and
+# drafts) and to the github-pages environment's allowed branches. Since 2026-12-22 there
+# are none: v3 and v4 were decided, and v4 is main (old versions are kept as tags).
 name: Pages
 
 on:
   push:
-    branches: [main, v3, v4]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -34,10 +37,11 @@ jobs:
         run: |
           set -euo pipefail
           site="$RUNNER_TEMP/site"
+          drafts=""   # draft branches to publish next to main, e.g. "v5 v6"
           npm ci
           npm run build -- --base /
           mv dist "$site"
-          for v in v3 v4; do
+          for v in $drafts; do
             if ! git rev-parse --verify --quiet "origin/$v" > /dev/null; then
               echo "no $v branch, skipped"
               continue
@@ -47,8 +51,6 @@ jobs:
               cd "$RUNNER_TEMP/$v"
               npm ci
               npm run build -- --base "/$v/"
-              # the background comparison page is plain HTML outside the Vite build
-              if [ -f bg-drafts.html ]; then cp bg-drafts.html dist/; fi
             )
             mv "$RUNNER_TEMP/$v/dist" "$site/$v"
           done
