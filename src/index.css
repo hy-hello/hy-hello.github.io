@@ -6,6 +6,7 @@
   --bg: #fff6ee;
   --ink: #3e3a52;
   --accent: #f4a6c0;
+  --accent-strong: #df688f;
   --ink-70: rgba(62, 58, 82, 0.7);
   --ink-50: rgba(62, 58, 82, 0.5);
   --ink-35: rgba(62, 58, 82, 0.35);
@@ -236,12 +237,16 @@ main { position: relative; z-index: 1; }
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: var(--accent);
+  /* the timeline's own dots are a deeper pink than the bullets inside the cards */
+  background: var(--accent-strong);
 }
 .tl-period { font: 400 13px/1.2 var(--sans); letter-spacing: 0.18em; color: var(--ink-70); }
 .tl-place { margin-top: 8px; font: 600 26px/1.25 var(--sans); }
 .tl-role { margin-top: 8px; font: 400 15px/1.4 var(--sans); color: var(--ink-70); }
 .tl-points { margin-top: 18px; }
+/* a lead line above the bullets, without a bullet of its own */
+.tl-intro { margin-top: 18px; font: 400 14px/1.6 var(--sans); }
+.tl-intro + .tl-points { margin-top: 14px; }
 .tl-points li {
   position: relative;
   padding-left: 16px;
