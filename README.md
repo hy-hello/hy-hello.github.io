@@ -1,54 +1,22 @@
 # 김혜연의 프로필 사이트
 
-https://hy-hello.github.io
-
-3D 캐릭터 Cream이 서 있는 한 페이지짜리 이력 사이트입니다. 영어가 기본이며 오른쪽 위 버튼으로 한국어로 바꿀 수 있습니다.
-
-## 폴더 구조
-
-```
-.github/workflows/pages.yml   main에 올리면 사이트를 다시 만들어 공개
-assets/models/                캐릭터 모델 (cream.glb, 휴대폰·태블릿용 cream-mobile.glb)
-public/favicon.svg            브라우저 탭 아이콘
-src/
-  data/                       사이트에 보이는 글 (영어 en, 한국어 ko)
-  App.jsx                     화면 구성
-  index.css                   글꼴, 색, 배치
-  Scene3D.jsx                 캐릭터와 카메라
-  Floaters.jsx                떠다니는 배경 오브제
-  scroll.js                   스크롤 위치 계산
-  main.jsx                    시작 파일
-index.html                    페이지 제목과 설명
-package.json                  사용하는 프로그램 목록과 실행 명령
-```
+[hy-hello.github.io](https://hy-hello.github.io)의 소스 코드입니다.
 
 ## 글 고치기
 
-`src/data/`의 파일에서 `en`과 `ko`를 함께 고칩니다.
+사이트에 보이는 글은 모두 [`content/`](content) 폴더에 있습니다. 영어(`en`)와 한국어(`ko`)를 함께 고칩니다.
 
-| 고칠 내용 | 파일 |
+| 위치 | 내용 |
 |---|---|
-| 이름, 소개, 연락처, 버튼과 제목 | [profile.json](src/data/profile.json) |
-| 경력과 학력 | [timeline.json](src/data/timeline.json) |
-| 프로젝트 | [projects.json](src/data/projects.json) |
-| 관심사, 공부하는 내용, 도구 | [interests.json](src/data/interests.json) |
+| [`profile.json`](content/profile.json) | 이름, 한 줄 소개, 부제, 연락처 |
+| [`experience/`](content/experience) | 경력과 학력 (항목마다 파일 하나) |
+| [`projects/`](content/projects) | 프로젝트 (항목마다 파일 하나) |
+| [`interests.json`](content/interests.json) | 관심사, 공부하는 것, 도구 |
+| [`labels.json`](content/labels.json) | 버튼과 제목 글씨 |
 
-새 프로젝트는 목록 맨 앞에 넣습니다. 진행 중이면 `end`에, 링크가 없으면 `link`에 `null`을 넣습니다.
-
-## 내 컴퓨터에서 확인하기
-
-Node.js가 설치된 컴퓨터의 터미널에서 이 폴더로 이동한 뒤 실행합니다.
-
-```sh
-npm ci          # 처음 한 번
-npm run dev     # 터미널에 나온 주소를 열기 (끝에 ?lang=ko를 붙이면 한국어)
-npm run lint    # 코드 오류 검사
-npm run build   # 공개용 파일 만들기
-```
-
-## 공개하기
-
-`main`에 바로 올리지 않고, 짧은 브랜치에서 고친 뒤 PR로 합칩니다. 합치면 GitHub Actions가 사이트를 다시 만들어 몇 분 뒤 위 주소에 반영합니다. 진행 상황은 저장소의 Actions 탭에서 볼 수 있습니다. 지난 버전은 태그 `v1-m5-character3`, `v2-scroll-camera`, `v3-bg-drafts`, `v4-cream-floaters`로 남아 있습니다.
+- 항목을 더할 때는 같은 폴더의 파일 하나를 복사해 `2026-08-ivi.json`처럼 `시작연월-이름` 형식으로 이름을 짓고 내용을 고칩니다. 지울 때는 파일을 지웁니다.
+- 시작일(`start`)이 늦은 항목이 위에 나옵니다. 진행 중이면 `end`, 링크가 없으면 `link`에 `null`을 넣습니다.
+- `main`에 합치면 몇 분 뒤 사이트에 반영됩니다. 내 컴퓨터에서 먼저 보려면 `npm ci` 후 `npm run dev`를 실행합니다.
 
 ## 글꼴과 참고
 
