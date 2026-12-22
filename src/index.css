@@ -415,6 +415,9 @@ main { position: relative; z-index: 1; }
   /* the title sits over her dark red hair: only a darker colour, nothing behind it */
   .resume-title { color: #1a1626; }
 
+  /* no rubber-band bounce past the end of the page: the panes are pinned to the window */
+  html, body { overscroll-behavior-y: none; }
+
   /* phones: like the side-by-side split on wide screens, but stacked. The card pane rises
      from the bottom; App.jsx makes it as tall as the last card and scrolls the cards up
      inside it. She stands in the middle of the part above (Scene3D.jsx). */

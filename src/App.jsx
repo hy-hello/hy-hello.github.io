@@ -12,6 +12,10 @@ const LANGS = ['en', 'ko']
 // and grows up to PANE_MAX when the contact card needs more room
 const PANE_SHARE = 0.7
 const PANE_MAX = 0.78
+// phone browsers grow and shrink their address bar as you scroll (and bring it back when
+// you push past the end of the page); height changes smaller than this are taken as that
+// and do not re-lay the works section out
+const BAR_SLACK = 160
 const STORAGE_KEY = 'lang'
 
 function initialLang() {
@@ -123,6 +127,8 @@ export default function App() {
   // wide screens, upward inside the bottom pane on narrow ones).
   useEffect(() => {
     let frame = 0
+    // the lowest and highest window heights seen at this width (narrow screens)
+    const view = { width: 0, low: 0, high: 0 }
     function update() {
       frame = 0
       if (!heroRef.current || !resumeRef.current || !worksRef.current) return
@@ -138,8 +144,21 @@ export default function App() {
       const last = track ? track.lastElementChild : null
       let rise = 0
       let paneHeight = 0
-      if (!wide && pane && track && last) {
+      if (!wide) {
+        const vw = window.innerWidth
         const vh = window.innerHeight
+        if (vw !== view.width || vh < view.low - BAR_SLACK || vh > view.high + BAR_SLACK) {
+          view.width = vw
+          view.low = vh
+          view.high = vh
+        } else {
+          view.low = Math.min(view.low, vh)
+          view.high = Math.max(view.high, vh)
+        }
+      }
+      if (!wide && pane && track && last) {
+        // sized on the shortest window, so the pane never changes size with the address bar
+        const vh = view.low
         const top = last.getBoundingClientRect().top
         const end = last.lastElementChild ? last.lastElementChild.getBoundingClientRect().bottom : top
         const content = end - top + (parseFloat(getComputedStyle(last).paddingBottom) || 0)
@@ -156,9 +175,17 @@ export default function App() {
         if (last.style.minHeight !== h) last.style.minHeight = h
       }
       scroll.pane = paneHeight
-      const height = wide ? '' : `${Math.round(window.innerHeight + rise)}px`
+      // sized on the tallest window, so the last card can always be reached; with the address
+      // bar showing, the last few pixels of scroll just hold the end
+      const height = wide ? '' : `${Math.round(view.high + rise)}px`
       if (worksRef.current.style.height !== height) worksRef.current.style.height = height
       scroll.t = measure(heroRef.current, resumeRef.current, worksRef.current)
+      if (!wide && rise > 0) {
+        // the cards follow the finger 1:1 whatever the window height is, and the end stays
+        // the end (she keeps standing) when the address bar comes and goes
+        const into = window.scrollY - (worksRef.current.getBoundingClientRect().top + window.scrollY)
+        if (into >= 0) scroll.t = 3 + Math.min(1, into / rise)
+      }
       const w = Math.min(1, Math.max(0, scroll.t - 3))
       setProgress(w)
       // once the camera has finished at her feet, the card pane slides in (from the right on
