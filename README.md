@@ -19,6 +19,12 @@
 - 경력의 세부 내용은 `points`에 한 줄씩 넣습니다. 불릿 없이 맨 앞에 둘 소개 한 줄은 `intro`에 넣습니다. 소제목 아래에 묶으려면 그 줄에 `items`를 더해 세부 줄을 넣습니다.
 - `main`에 합치면 몇 분 뒤 사이트에 반영됩니다. 내 컴퓨터에서 먼저 보려면 `npm ci` 후 `npm run dev`를 실행합니다.
 
+## 캐릭터
+
+- 캐릭터 Cream의 원본 폴더는 [`assets/models/hannah-image/`](assets/models/hannah-image)입니다. 넓은 화면은 그 안의 `Cream-Idle-Walk.glb`를 그대로 씁니다.
+- 휴대폰·태블릿은 이미지를 줄이고 압축한 `assets/models/cream-mobile.glb`를 씁니다. 모델을 바꾸면 이 파일도 다시 만듭니다.
+- 폴더의 `index.html`, `Cream-Idle-Walk.mjs`, 미리보기 그림과 영상은 원본 보관용이며 사이트에는 쓰지 않습니다.
+
 ## 글꼴과 참고
 
 - 글꼴 Cormorant Upright(Copyright The Cormorant Project Authors)와 Gowun Batang(Copyright The Gowun Batang Project Authors)은 `@fontsource` 패키지로 사이트에 포함되며 SIL Open Font License 1.1을 따릅니다.
