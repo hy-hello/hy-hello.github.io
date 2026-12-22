@@ -26,6 +26,11 @@
 - 휴대폰·태블릿은 이미지를 줄이고 압축한 `assets/models/cream-mobile.glb`를 씁니다. 모델을 바꾸면 이 파일도 다시 만듭니다.
 - 폴더의 `index.html`, `Cream-Idle-Walk.mjs`, 미리보기 그림과 영상은 원본 보관용이며 사이트에는 쓰지 않습니다.
 
+## 지난 버전 보기
+
+- [hy-hello.github.io/v5/](https://hy-hello.github.io/v5/)는 v5(태그 `v5-new-cream`)를 그대로 빌드해 둔 것입니다. `public/v5/`에 있으며, 검색 결과에는 나오지 않게 했습니다.
+- 다시 만들려면 태그 `v5-new-cream`을 꺼내 `npm ci` 후 `npx vite build --base=/v5/`를 실행하고, 그 `dist/` 내용을 `public/v5/`에 복사합니다.
+
 ## 글꼴과 참고
 
 - 글꼴 Cormorant Upright(Copyright The Cormorant Project Authors)와 Gowun Batang(Copyright The Gowun Batang Project Authors)은 `@fontsource` 패키지로 사이트에 포함되며 SIL Open Font License 1.1을 따릅니다.
