@@ -6,10 +6,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { scroll } from './scroll.js'
 import { Floaters } from './Floaters.jsx'
-import CREAM_URL from '../assets/models/cream.glb?url'
+import CREAM_URL from '../assets/models/hannah-image/Cream-Idle-Walk.glb?url'
 import CREAM_MOBILE_URL from '../assets/models/cream-mobile.glb?url'
 
-// v4 scene: the full-body character "Cream" (no bag) stands behind the page. Scrolling moves
+// v5 scene: the full-body character "Cream" (no bag, the revised model in assets/models/hannah-image) stands behind the page. Scrolling moves
 // the camera around her like a film camera: front on the first screen, then through the
 // experience section it circles slowly while sliding from the face down to the feet, then
 // pulls back for the works cards, where she starts walking in place. The model keeps its own
