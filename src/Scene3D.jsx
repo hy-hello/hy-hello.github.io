@@ -68,19 +68,51 @@ const KEYS_WIDE = [
   { t: 3, y: 0.6, az: 14, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1, close: 0, ease: true }, // works: whole figure
   { t: 4, y: 0.6, az: 26, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1, close: 0 }, // end of works
 ]
-const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split', 'close']
-// Narrow screens show every section in the card pane, so the camera does no close-ups
-// there. From the first screen it pulls back and swings round to her right side while she
-// starts walking in place, then comes round to her front as the page goes on; a winding road
-// runs under her feet (see Road). Higher lift looks down onto the road. The works keys
-// keep split: 1 (she stands whole in the strip above the pane).
-const KEYS_NARROW = [
-  KEYS_WIDE[0],
-  { t: 0.7, y: 0.5, az: -90, d: 4.4, lift: 1.5, x: 0, blur: 0, split: 0, close: 0, ease: true }, // right side
-  { t: 2, y: 0.45, az: -45, d: 5.2, lift: 2.2, x: 0, blur: 0, split: 0, close: 0 }, // first signpost
-  { t: 3, y: 0.6, az: -20, d: 2.9, lift: 0.7, x: 0, blur: 0, split: 1, close: 0, ease: true }, // pane up
-  { t: 4, y: 0.6, az: 0, d: 2.9, lift: 0.7, x: 0, blur: 0, split: 1, close: 0 }, // contact: front
-]
+// Narrow screens show every section in the card pane, so the camera does no close-ups there:
+// it films her walk along the road (Road.jsx, Grove.jsx), one shot per part of the page. She
+// holds her place in the picture and the world moves around her; the camera stays on her
+// right all the way, so she always walks the same way across the screen.
+//   0 → 0.75  swings round behind her: the whole road ahead, with its signposts
+//   → 1.35    comes down beside her: a low tracking shot, flowers sliding past in front
+//   → 2       rises ahead of her as the first signpost arrives
+//   experience  walks along with her, drifting from ahead of her to beside her
+//   work        over her shoulder, looking where she is going
+//   interests   from above, the bends of the road around her
+//   contact     comes round to meet her face to face, closer than any shot before
+// Two more values here:
+//   off   where she stands across the screen, -1 to 1 (room is left on the side she walks to)
+//   fill  how tall she is in the strip above the pane, as a share of its height
+// marks: where the work, interests and contact cards reach the top of the pane (App.jsx)
+function narrowKeys([a, b, c]) {
+  const strip = { x: 0, blur: 0, split: 1, close: 0, ease: true }
+  const open = { x: 0, blur: 0, split: 0, close: 0, fill: 0.8, ease: true }
+  return [
+    { ...KEYS_WIDE[0], off: 0, fill: 0.8 },
+    { ...open, t: 0.75, y: 0.72, az: -157, d: 4.6, lift: 1.35, off: -0.08 },
+    { ...open, t: 1.35, y: 0.56, az: -92, d: 3.7, lift: 0.05, off: -0.18 },
+    { ...open, t: 2, y: 0.55, az: -42, d: 5, lift: 1.1, off: -0.34 },
+    // (in the strip the camera stands about 10 away, so these lifts are larger)
+    { ...strip, t: 3, y: 0.6, az: -34, d: 2.9, lift: 1.6, off: 0, fill: 0.8 },
+    { ...strip, t: 3 + a * 0.62, y: 0.6, az: -80, d: 2.9, lift: 0.5, off: 0, fill: 0.84 },
+    { ...strip, t: 3 + a, y: 0.6, az: -148, d: 2.9, lift: 2.4, off: 0.06, fill: 0.82 },
+    { ...strip, t: 3 + b, y: 0.5, az: -72, d: 2.9, lift: 6.5, off: 0, fill: 0.72 },
+    { ...strip, t: 3 + c, y: 0.62, az: 0, d: 2.9, lift: 0.4, off: -0.2, fill: 0.9 },
+  ]
+}
+let narrow = { marks: null, keys: narrowKeys([0.6, 0.8, 1]) }
+function keysNow() {
+  if (!NARROW.matches) return KEYS_WIDE
+  const m = scroll.marks
+  if (m && m !== narrow.marks && m.length === 3) {
+    // keep them in order, whatever the length of the cards
+    const a = Math.min(0.9, Math.max(0.1, m[0]))
+    const b = Math.min(0.96, Math.max(a + 0.03, m[1]))
+    narrow = { marks: m, keys: narrowKeys([a, b, 1]) }
+  }
+  return narrow.keys
+}
+const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split', 'close', 'off', 'fill']
+const REST = { off: 0, fill: 0.8 } // values the wide-screen keys leave out
 // close: 1 for the experience close-ups. On a tall screen the picture is narrow, so those
 // shots would fill it with one part of her; there the camera backs off in proportion to
 // the screen shape (about 2x on a phone, never more than PORTRAIT_FAR) to sweep over her
@@ -93,14 +125,17 @@ const NARROW = window.matchMedia('(max-width: 899px)')
 const TAN = Math.tan((FOV / 2) * DEG)
 
 function keyAt(t, out) {
-  const KEYS = NARROW.matches ? KEYS_NARROW : KEYS_WIDE
+  const KEYS = keysNow()
   let i = 0
   while (i < KEYS.length - 2 && t > KEYS[i + 1].t) i++
   const a = KEYS[i]
   const b = KEYS[i + 1]
   let f = Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t)))
   if (b.ease) f = f * f * (3 - 2 * f)
-  for (const k of FIELDS) out[k] = a[k] + (b[k] - a[k]) * f
+  for (const k of FIELDS) {
+    const from = a[k] ?? REST[k]
+    out[k] = from + ((b[k] ?? REST[k]) - from) * f
+  }
   return out
 }
 
@@ -116,7 +151,7 @@ function place(key, aspect, top, shot) {
   const az = key.az * DEG
   const split = top < 1 ? key.split : 0
   const far = aspect < 1 ? 1 + (Math.min(PORTRAIT_FAR, 1 / aspect) - 1) * key.close : 1
-  const d = key.d * far + (1.17 / (0.8 * top * 2 * TAN) - key.d * far) * split
+  const d = key.d * far + (1.17 / (key.fill * top * 2 * TAN) - key.d * far) * split
   shot.focus.set(0, key.y, 0)
   shot.pos.set(Math.sin(az) * d, key.y + key.lift * far, Math.cos(az) * d)
   tmpDir.copy(shot.focus).sub(shot.pos).normalize()
@@ -125,7 +160,7 @@ function place(key, aspect, top, shot) {
   // center at screen position x for the current window shape. Tall (phone) screens keep
   // her near the middle, since the text there sits on cards of its own; in the stacked
   // works section she is exactly in the middle.
-  const x = (aspect < 1 ? key.x * 0.15 : key.x) * (1 - split)
+  const x = (aspect < 1 ? key.x * 0.15 : key.x) * (1 - split) + key.off
   const side = -x * TAN * aspect
   shot.look.copy(shot.focus).addScaledVector(tmpRight, side * d)
   // aiming below her moves her up the screen: to the middle of the top part when stacked
@@ -207,7 +242,8 @@ function Character({ still }) {
       if (body.current) body.current.rotation.y *= Math.exp(-dt * 8)
       return
     }
-    if (a.walk) a.walk.timeScale = 1
+    // on the road she steps out when the page moves faster
+    if (a.walk) a.walk.timeScale = NARROW.matches ? 1 + Math.min(0.7, Math.abs(scroll.pace ?? 0) * 0.16) : 1
     // turn toward the camera through the works section (she faces +z when not turned)
     if (body.current) {
       // narrow screens: she keeps facing along her road; the camera comes round to her front

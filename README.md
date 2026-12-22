@@ -29,7 +29,8 @@
 ## 첫 장면
 
 - 처음 스크롤하는 동안 사진이 캐릭터 그림으로 바뀌고, 3D 캐릭터가 액자 밖으로 튀어나옵니다. 순서와 속도는 [`src/introState.js`](src/introState.js) 위쪽 숫자로, 스크롤 길이는 [`src/index.css`](src/index.css)의 `.opening` 높이로 고칩니다.
-- 그림 파일은 [`assets/intro/`](assets/intro)에 있습니다. `photo.webp`(사진, 위치 정보 삭제, 행인 얼굴 흐림), `toon.webp`(캐릭터 그림), `toon-back.webp`(인물을 뺀 배경), `toon-mask.webp`(인물 영역), `morph.json`(사진과 그림의 눈·코·입 위치를 잇는 표)입니다. 사진이나 그림을 바꾸면 다섯 파일을 함께 다시 만들어야 합니다.
+- 그림 파일은 [`assets/intro/`](assets/intro)에 있습니다. `photo.webp`(사진), `toon.webp`(캐릭터 그림), `toon-back.webp`(인물을 뺀 배경), `toon-mask.webp`(인물 영역), `morph.json`(사진과 그림의 눈·코·입 위치를 잇는 표)입니다. 사진이나 그림을 바꾸면 다섯 파일을 함께 다시 만들어야 합니다.
+- 휴대폰에서는 이어서 사진 속 숲길을 걷습니다. 구간마다 카메라 위치는 [`src/Scene3D.jsx`](src/Scene3D.jsx)의 `narrowKeys`, 길과 이정표는 [`src/Road.jsx`](src/Road.jsx), 자작나무·수선화·돌탑은 [`src/Grove.jsx`](src/Grove.jsx)에서 고칩니다.
 - 기기에서 동작 줄이기를 켰거나 WebGL이 없으면 이 장면을 건너뜁니다.
 
 ## 글꼴과 참고

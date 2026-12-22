@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CapsuleGeometry, MeshPhysicalMaterial, PMREMGenerator, SphereGeometry, TorusGeometry } from 'three'
+import { scroll } from './scroll.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 // Background: glossy pastel spheres, rings and pills float around her at different depths,
@@ -9,6 +10,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 // close to the camera melt into soft bokeh while the experience section is blurred.
 // They keep floating with "reduce motion" on, like her walk: that setting only stops the
 // camera glide.
+const NARROW = window.matchMedia('(max-width: 899px)')
 const SHAPE_COLORS = ['#f7a8c4', '#ffd45e', '#a9e3c9', '#c4b5f5', '#ffb994', '#ffffff']
 
 export function Floaters() {
@@ -68,12 +70,18 @@ export function Floaters() {
     }
     return out
   }, [])
-  useFrame(({ clock }, dt) => {
+  useFrame(({ clock, camera }, dt) => {
     if (!group.current) return
     const s = clock.elapsedTime
+    // narrow screens: the camera films her from all sides along the road, so shapes between
+    // it and her draw back (after the first screen, whose framing they were placed for)
+    const far = Math.hypot(camera.position.x, camera.position.z) || 1
+    const road = NARROW.matches ? Math.min(1, Math.max(0, (scroll.t - 0.1) / 0.4)) : 0
     group.current.children.forEach((m, i) => {
       const it = items[i]
       m.position.y = it.pos[1] + Math.sin(s * it.speed + it.phase) * 0.06
+      const front = (it.pos[0] * camera.position.x + it.pos[2] * camera.position.z) / (far * Math.hypot(it.pos[0], it.pos[2]))
+      m.scale.setScalar(it.scale * (1 - road * Math.min(1, Math.max(0, (front - 0.2) / 0.4))) + 1e-4)
       m.rotation.x += dt * 0.15 * it.speed
       m.rotation.y += dt * 0.2 * it.speed
     })

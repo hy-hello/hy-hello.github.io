@@ -10,6 +10,7 @@ import {
   Vector3,
 } from 'three'
 import { scroll } from './scroll.js'
+import { Grove } from './Grove.jsx'
 
 // Narrow screens only: a winding road under her feet with a signpost for each part of the
 // page (experience, work, interests, contact). She walks in place; the road slides under her
@@ -23,7 +24,7 @@ const WIDTH = 0.9
 const STEP = 0.1
 const S0 = -8 // the road starts behind her
 const S1 = 4 * SEG + 12 // and runs on past the last signpost
-const SIDE = 0.7 // signposts stand this far to her left of the middle of the road
+const SIDE = 0.6 // signposts stand this far to her left of the middle of the road
 const FOG = '#fff3cf' // the far road fades into the lower background color
 
 // the road's direction at distance s along it, in radians from +z toward +x
@@ -64,16 +65,16 @@ function at(path, s, out) {
 }
 
 // a flat ribbon along the path: u across the road, v along it (one texture repeat per 1.2)
-function ribbon(path) {
+function ribbon(path, width = WIDTH, y = 0.001) {
   const pos = new Float32Array(path.n * 2 * 3)
   const uv = new Float32Array(path.n * 2 * 2)
   const index = []
   for (let i = 0; i < path.n; i++) {
     const h = path.hs[i]
     // her left is +x when she faces +z
-    const lx = Math.cos(h) * (WIDTH / 2)
-    const lz = -Math.sin(h) * (WIDTH / 2)
-    pos.set([path.xs[i] + lx, 0.001, path.zs[i] + lz, path.xs[i] - lx, 0.001, path.zs[i] - lz], i * 6)
+    const lx = Math.cos(h) * (width / 2)
+    const lz = -Math.sin(h) * (width / 2)
+    pos.set([path.xs[i] + lx, y, path.zs[i] + lz, path.xs[i] - lx, y, path.zs[i] - lz], i * 6)
     const v = (S0 + i * STEP) / 1.2
     uv.set([0, v, 1, v], i * 4)
     if (i > 0) {
@@ -107,6 +108,24 @@ function roadTexture() {
   tex.anisotropy = 4
   return tex
 }
+
+// pale grass beside the road, thinning out to nothing at both sides
+function grassTexture() {
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 4
+  const g = c.getContext('2d')
+  const grad = g.createLinearGradient(0, 0, 256, 0)
+  for (const [at, a] of [[0, 0], [0.2, 0.35], [0.42, 0.85], [0.58, 0.85], [0.8, 0.35], [1, 0]]) grad.addColorStop(at, `rgba(214, 224, 164, ${a})`)
+  g.fillStyle = grad
+  g.fillRect(0, 0, 256, 4)
+  const tex = new CanvasTexture(c)
+  tex.colorSpace = SRGBColorSpace
+  return tex
+}
+
+// the stone tower from her photo waits just before the last signpost
+const TOWER = { s: 4 * SEG - 3.4, side: 1.55 }
 
 // a signpost board: a cream pill with a soft shadow, the section number in a pink dot, the
 // name in the page's ink color and a small pink arrow
@@ -219,7 +238,15 @@ export function RoadFog() {
     NARROW.addEventListener('change', sync)
     return () => NARROW.removeEventListener('change', sync)
   }, [])
-  return narrow ? <fog attach="fog" args={[FOG, 8, 19]} /> : null
+  // the haze starts a little beyond her, however far back the camera is
+  const fog = useRef(null)
+  useFrame(({ camera }) => {
+    if (!fog.current) return
+    const d = Math.hypot(camera.position.x, camera.position.y, camera.position.z)
+    fog.current.near = d + 3
+    fog.current.far = d + 14
+  })
+  return narrow ? <fog ref={fog} attach="fog" args={[FOG, 8, 19]} /> : null
 }
 
 export function Road() {
@@ -227,6 +254,17 @@ export function Road() {
   const path = useMemo(() => buildPath(), [])
   const geometry = useMemo(() => ribbon(path), [path])
   const texture = useMemo(() => roadTexture(), [])
+  const verge = useMemo(() => ribbon(path, 8, -0.002), [path])
+  const grass = useMemo(() => grassTexture(), [])
+  const beside = useMemo(
+    () => (s, side, out) => {
+      at(path, s, out)
+      out.x += Math.cos(out.h) * side
+      out.z -= Math.sin(out.h) * side
+      return out
+    },
+    [path],
+  )
   // four boards, redrawn when the language changes
   const boards = useMemo(() => makeBoards(path), [path])
   const foot = useMemo(() => footTexture(), [])
@@ -249,7 +287,10 @@ export function Road() {
     // place the road so that the point she has reached is under her and runs along +z
     const goal = progress(scroll.t, scroll.marks)
     if (along.current === null) along.current = goal
+    const before = along.current
     along.current += (goal - along.current) * (1 - Math.exp(-Math.min(delta, 0.1) * 6))
+    // road units per second, for her step (Scene3D.jsx)
+    scroll.pace = ((along.current - before) * SEG) / Math.max(delta, 0.001)
     at(path, along.current * SEG, here)
     g.rotation.y = -here.h
     g.position.set(-here.x, 0, -here.z).applyAxisAngle(Y, -here.h)
@@ -259,10 +300,17 @@ export function Road() {
     // each signpost turns about its pole to face the camera, so the board always reads square
     // on instead of swinging with the road's bends
     g.updateMatrixWorld()
-    for (const post of posts.current) {
+    for (const [i, post] of posts.current.entries()) {
       if (!post) continue
       post.getWorldPosition(spot)
-      post.rotation.y = Math.atan2(camera.position.x - spot.x, camera.position.z - spot.z) - g.rotation.y
+      // a signpost she has passed fades, so it never sits under the page's own title
+      const here = fade * Math.min(1, Math.max(0, (spot.z + 1.5) / 0.8))
+      for (let k = 1; k <= 3; k++) if (mats.current[i * 3 + k]) mats.current[i * 3 + k].opacity = here
+      const face = Math.atan2(camera.position.x - spot.x, camera.position.z - spot.z)
+      post.rotation.y = face - g.rotation.y
+      // the board hangs on the side away from her, seen from in front or from behind
+      const out = Math.cos(face)
+      post.children[1].position.x = 0.22 * Math.min(1, Math.max(-1, out * 4))
     }
   })
 
@@ -271,6 +319,10 @@ export function Road() {
   }
   return (
     <group ref={group} visible={false}>
+      <Grove place={beside} from={S0 + 1} to={S1 - 1} tower={TOWER} />
+      <mesh geometry={verge} renderOrder={-2}>
+        <meshBasicMaterial ref={mat(13)} toneMapped={false} map={grass} transparent depthWrite={false} side={DoubleSide} />
+      </mesh>
       <mesh geometry={geometry} renderOrder={-1}>
         <meshBasicMaterial ref={mat(0)} toneMapped={false} map={texture} transparent depthWrite={false} side={DoubleSide} />
       </mesh>
@@ -289,8 +341,8 @@ export function Road() {
               <cylinderGeometry args={[0.009, 0.011, 0.8, 12]} />
               <meshBasicMaterial ref={mat(2 + i * 3)} toneMapped={false} color="#4a4560" transparent />
             </mesh>
-            {/* the board reaches out from the pole toward the road, like a flag */}
-            <mesh position={[-0.25, 0.86, 0.015]}>
+            {/* the board reaches out from the pole away from the road (set above) */}
+            <mesh position={[0.22, 0.86, 0.015]}>
               <planeGeometry args={[0.62, 0.163]} />
               <meshBasicMaterial ref={mat(3 + i * 3)} toneMapped={false} map={b.tex} transparent depthWrite={false} side={DoubleSide} />
             </mesh>
