@@ -135,10 +135,11 @@ export default function App() {
   const [lang, setLang] = useState(initialLang)
   const t = (value) => (value && typeof value === 'object' ? value[lang] ?? value.en : value)
   const period = (item) => `${item.start} – ${item.end ?? t(labels.present)}`
-  // the opening (photo → drawing → 3D, see Intro.jsx) needs WebGL and is skipped when the
-  // device asks for less motion: the page then starts on the first screen
+  // the opening (photo → drawing → 3D, see Intro.jsx) needs WebGL; without it the page starts
+  // on the first screen. It plays, like every camera move, even when the device asks for less
+  // motion: the owner chose to show the whole site the same way on every phone.
   const [webgl] = useState(hasWebGL)
-  const [opening] = useState(() => webgl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const opening = webgl
   // the photo is on the page at once, and handed to the 3D scene when that is ready
   const [pictureReady, setPictureReady] = useState(false)
   const introRef = useRef(null)

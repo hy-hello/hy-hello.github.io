@@ -501,8 +501,3 @@ main { position: relative; z-index: 1; }
   .wk-exp .tl-place, .wk-exp .tl-intro, .wk-exp .tl-points, .wk-exp .tl-group-title { color: var(--cream-90); }
   .wk-exp .tl-item:last-child { padding-bottom: 8px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal, .blur-behind.reveal > *, .blur-behind::before { opacity: 1; transform: none; transition: none; }
-  .scroll-cue-line::after { animation: none; }
-}
