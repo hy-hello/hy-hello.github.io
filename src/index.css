@@ -426,8 +426,9 @@ main { position: relative; z-index: 1; }
     padding: 28px 20px 8px 28px;
   }
   .resume-title { font-size: 40px; margin-bottom: 40px; }
-  .tl::before { left: -18px; }
-  .tl-dot { left: -23px; }
+  /* the line and its dots sit 8px clear of the cream cards (whose edge is 12px left of the text) */
+  .tl::before { left: -26px; }
+  .tl-dot { left: -31px; }
   .tl-item { min-height: 0; padding-bottom: 56px; }
   .tl-place { font-size: 20px; }
   /* phones: the glow around the letters smeared the small lines, so the text sits sharp on
