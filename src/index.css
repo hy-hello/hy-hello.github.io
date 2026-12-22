@@ -412,18 +412,8 @@ main { position: relative; z-index: 1; }
     -webkit-mask: none;
     mask: none;
   }
-  /* the title sits over her dark hair: darker, heavier, on the same kind of card */
-  .resume-title {
-    width: fit-content;
-    margin-left: -12px;
-    padding: 0 14px 2px 12px;
-    border-radius: 14px;
-    font-weight: 700;
-    color: #221d33;
-    background: rgba(255, 251, 238, 0.62);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-  }
+  /* the title sits over her dark red hair: only a darker colour, nothing behind it */
+  .resume-title { color: #1a1626; }
 
   /* phones: like the side-by-side split on wide screens, but stacked. The card pane rises
      from the bottom; App.jsx makes it as tall as the last card and scrolls the cards up
