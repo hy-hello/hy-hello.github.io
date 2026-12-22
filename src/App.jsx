@@ -313,7 +313,7 @@ export default function App() {
           <span className="mark br" aria-hidden="true">+</span>
 
           <div className="meta meta-tl">
-            <span className="meta-name meta-caps">{t(profile.name)}</span>
+            <span className="meta-name">{t(profile.name)}</span>
             <span className="meta-caps">{t(profile.headline)}</span>
           </div>
           <div className="meta meta-caps meta-tr">{t(labels.portfolio)}</div>

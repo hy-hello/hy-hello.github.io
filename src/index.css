@@ -111,7 +111,6 @@ main { position: relative; z-index: 1; }
 .meta-caps { text-transform: uppercase; letter-spacing: 0.26em; color: var(--ink-50); }
 :lang(ko) .meta-caps, :lang(ko) .scroll-cue-label, :lang(ko) .about-links, :lang(ko) .works-keep { letter-spacing: 0.08em; }
 .meta-tl { top: 35px; left: 39px; display: flex; flex-direction: column; }
-/* the name uses the same type as the line under it, only a shade darker */
 .meta-name { color: var(--ink-70); }
 .meta-tr { top: 35px; right: 39px; }
 .meta-right {
