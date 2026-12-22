@@ -8,8 +8,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 // over the light yellow gradient. This is draft 3 of the v3 background drafts, chosen on
 // 2026-12-22 (all four drafts are kept under the tag v3-bg-drafts). On large screens, shapes
 // close to the camera melt into soft bokeh while the experience section is blurred.
-// They keep floating with "reduce motion" on, like her walk: that setting only stops the
-// camera glide.
+// They keep floating with "reduce motion" on, like everything else on the page.
 const NARROW = window.matchMedia('(max-width: 899px)')
 const SHAPE_COLORS = ['#f7a8c4', '#ffd45e', '#a9e3c9', '#c4b5f5', '#ffb994', '#ffffff']
 

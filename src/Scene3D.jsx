@@ -252,9 +252,7 @@ function Character({ still }) {
       r.y = still ? face : r.y + (face - r.y) * (1 - Math.exp(-dt * 5))
     }
     // walking target: 0 before the works cards, 1 while they slide past and for a while at
-    // the end of the page, then 0 (seconds spent at the end are counted in atEnd). She walks
-    // and breathes even when the device asks for reduced motion (a small loop in place);
-    // that setting only stops the camera's glide.
+    // the end of the page, then 0 (seconds spent at the end are counted in atEnd).
     a.atEnd = scroll.t >= END_T ? a.atEnd + dt : 0
     let goal = 0
     // narrow screens: she walks from the first bit of scroll and stops sooner at the end
@@ -397,7 +395,7 @@ class Optional extends Component {
   }
 }
 
-// still: the device asks for less motion (decided once, in App.jsx, together with the opening)
+// still: no opening (only when there is no WebGL, see App.jsx); the camera then jumps to its place
 export default function Scene3D({ still, onPicture }) {
   const dofRef = useRef(null)
   return (
