@@ -463,6 +463,16 @@ main { position: relative; z-index: 1; }
   .wk-foot { margin-top: 12px; padding-top: 20px; }
   .wk-line-note { text-align: left; max-width: none; }
   .works-progress, .works-keep { display: none; }
+
+  /* the experience section is an empty stretch here: she turns once while it scrolls by
+     (2.5 screens tall, so the turn takes 1.5 screens of scroll) */
+  .resume.resume-spacer { height: 250vh; padding: 0; }
+  /* the experience list as the first card in the dark pane */
+  .wk-exp .tl { margin-left: 18px; }
+  .wk-exp .tl::before { background: var(--cream-line); }
+  .wk-exp .tl-period, .wk-exp .tl-role { color: var(--cream-60); }
+  .wk-exp .tl-place, .wk-exp .tl-intro, .wk-exp .tl-points, .wk-exp .tl-group-title { color: var(--cream-90); }
+  .wk-exp .tl-item:last-child { padding-bottom: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

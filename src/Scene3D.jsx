@@ -52,7 +52,7 @@ const DEG = Math.PI / 180
 //   split narrow screens only: 1 = the card pane covers the bottom of the screen, so she is
 //         pulled back and shown whole in the middle of the part above it
 //   ease  soften the start and end of the move into this key
-const KEYS = [
+const KEYS_WIDE = [
   { t: 0, y: 0.8, az: 0, d: 2.3, lift: 0.04, x: 0, blur: 0, split: 0, close: 0 }, // first screen
   { t: 1, y: 1.0, az: -60, d: 0.62, lift: 0.03, x: -0.5, blur: 4, split: 0, close: 1, ease: true }, // face
   { t: 1.25, y: 0.8, az: -30, d: 0.86, lift: 0.06, x: -0.5, blur: 4, split: 0, close: 1 }, // shoulders and chest
@@ -63,6 +63,19 @@ const KEYS = [
   { t: 4, y: 0.6, az: 26, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1, close: 0 }, // end of works
 ]
 const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split', 'close']
+// Narrow screens show the experience list in the card pane (like the works cards), so the
+// camera does no close-ups there: after the first screen it pulls back to her whole figure
+// while she turns once on the spot (SPIN_FROM → SPIN_TO), then the pane rises and she walks.
+// az of the works keys is +360 so the move into them does not wind back.
+const KEYS_NARROW = [
+  KEYS_WIDE[0],
+  { t: 1, y: 0.58, az: 0, d: 2.6, lift: 0.1, x: 0, blur: 0, split: 0, close: 0, ease: true }, // whole figure
+  { t: 2, y: 0.58, az: 0, d: 2.6, lift: 0.1, x: 0, blur: 0, split: 0, close: 0 }, // she turns once
+  { ...KEYS_WIDE[KEYS_WIDE.length - 2], az: KEYS_WIDE[KEYS_WIDE.length - 2].az + 360 },
+  { ...KEYS_WIDE[KEYS_WIDE.length - 1], az: KEYS_WIDE[KEYS_WIDE.length - 1].az + 360 },
+]
+const SPIN_FROM = 1.05
+const SPIN_TO = 1.95
 // close: 1 for the experience close-ups. On a tall screen the picture is narrow, so those
 // shots would fill it with one part of her; there the camera backs off in proportion to
 // the screen shape (about 2x on a phone, never more than PORTRAIT_FAR) to sweep over her
@@ -75,6 +88,7 @@ const NARROW = window.matchMedia('(max-width: 899px)')
 const TAN = Math.tan((FOV / 2) * DEG)
 
 function keyAt(t, out) {
+  const KEYS = NARROW.matches ? KEYS_NARROW : KEYS_WIDE
   let i = 0
   while (i < KEYS.length - 2 && t > KEYS[i + 1].t) i++
   const a = KEYS[i]
@@ -150,7 +164,9 @@ function Character({ still }) {
     const dt = Math.min(delta, 0.08)
     // turn toward the camera through the works section (she faces +z when not turned)
     if (body.current) {
-      const face = smooth(FACE_FROM, FACE_FULL, scroll.t) * Math.atan2(camera.position.x, camera.position.z)
+      let face = smooth(FACE_FROM, FACE_FULL, scroll.t) * Math.atan2(camera.position.x, camera.position.z)
+      // narrow screens: one full turn on the spot before the card pane rises
+      if (NARROW.matches) face += smooth(SPIN_FROM, SPIN_TO, scroll.t) * Math.PI * 2
       const r = body.current.rotation
       r.y = still ? face : r.y + (face - r.y) * (1 - Math.exp(-dt * 5))
     }

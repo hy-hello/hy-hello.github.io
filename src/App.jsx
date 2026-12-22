@@ -140,6 +140,16 @@ export default function App() {
   const trackRef = useRef(null)
   const paneRef = useRef(null)
   const [progress, setProgress] = useState(0)
+  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 899px)').matches)
+  // narrow screens: which part of the card pane is at its top (the title above shows it)
+  const [paneTopic, setPaneTopic] = useState('experience')
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 899px)')
+    const onChange = () => setNarrow(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -216,6 +226,13 @@ export default function App() {
         const into = window.scrollY - (worksRef.current.getBoundingClientRect().top + window.scrollY)
         if (into >= 0) scroll.t = 3 + Math.min(1, into / rise)
       }
+      if (!wide && pane && track) {
+        // the title reads "Experience" until the experience card has left the top half of the pane
+        const exp = track.querySelector('.wk-exp')
+        const box = pane.getBoundingClientRect()
+        const topic = exp && exp.getBoundingClientRect().bottom > box.top + box.height / 2 ? 'experience' : 'works'
+        setPaneTopic(topic)
+      }
       const w = Math.min(1, Math.max(0, scroll.t - 3))
       setProgress(w)
       // once the camera has finished at her feet, the card pane slides in (from the right on
@@ -263,6 +280,40 @@ export default function App() {
       if (frame) cancelAnimationFrame(frame)
     }
   }, [])
+
+  // the experience list: on the page next to her (wide screens) or as the first card in
+  // the card pane (narrow screens)
+  const timelineList = (inPane) => (
+      <ol className="tl">
+        {timeline.map((item) => (
+          <li key={`${item.start}-${keyOf(item.org)}`} className="tl-item">
+            <span className="tl-dot" aria-hidden="true" />
+            <div className={inPane ? 'tl-body' : 'tl-body blur-behind reveal'}>
+              <div className="tl-period">{period(item)}</div>
+              <h3 className="tl-place">{t(item.org)}</h3>
+              <div className="tl-role">{t(item.role)}</div>
+              {item.intro && <p className="tl-intro">{t(item.intro)}</p>}
+              <ul className="tl-points">
+                {item.points.map((point) =>
+                  point.items ? (
+                    <li key={keyOf(point)} className="tl-group">
+                      <span className="tl-group-title">{t(point)}</span>
+                      <ul>
+                        {point.items.map((sub) => (
+                          <li key={keyOf(sub)}>{t(sub)}</li>
+                        ))}
+                      </ul>
+                    </li>
+                  ) : (
+                    <li key={keyOf(point)}>{t(point)}</li>
+                  ),
+                )}
+              </ul>
+            </div>
+          </li>
+        ))}
+      </ol>
+  )
 
   const other = lang === 'en' ? 'ko' : 'en'
 
@@ -342,42 +393,20 @@ export default function App() {
           </div>
         </header>
 
-        <section id="experience" className="resume" ref={resumeRef} aria-labelledby="experience-title">
-          <div className="resume-col">
-            <h2 id="experience-title" className="resume-title reveal">
-              {t(labels.experience)}
-            </h2>
-            <ol className="tl">
-              {timeline.map((item) => (
-                <li key={`${item.start}-${keyOf(item.org)}`} className="tl-item">
-                  <span className="tl-dot" aria-hidden="true" />
-                  <div className="tl-body blur-behind reveal">
-                    <div className="tl-period">{period(item)}</div>
-                    <h3 className="tl-place">{t(item.org)}</h3>
-                    <div className="tl-role">{t(item.role)}</div>
-                    {item.intro && <p className="tl-intro">{t(item.intro)}</p>}
-                    <ul className="tl-points">
-                      {item.points.map((point) =>
-                        point.items ? (
-                          <li key={keyOf(point)} className="tl-group">
-                            <span className="tl-group-title">{t(point)}</span>
-                            <ul>
-                              {point.items.map((sub) => (
-                                <li key={keyOf(sub)}>{t(sub)}</li>
-                              ))}
-                            </ul>
-                          </li>
-                        ) : (
-                          <li key={keyOf(point)}>{t(point)}</li>
-                        ),
-                      )}
-                    </ul>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+        {narrow ? (
+          // narrow screens: an empty stretch of scroll where she turns once on the spot; the
+          // experience list is the first card in the pane below
+          <section className="resume resume-spacer" ref={resumeRef} aria-hidden="true" />
+        ) : (
+          <section id="experience" className="resume" ref={resumeRef} aria-labelledby="experience-title">
+            <div className="resume-col">
+              <h2 id="experience-title" className="resume-title reveal">
+                {t(labels.experience)}
+              </h2>
+              {timelineList(false)}
+            </div>
+          </section>
+        )}
 
         <section
           id="projects"
@@ -388,10 +417,15 @@ export default function App() {
         >
           <div className="works-stick">
             <h2 id="works-title" className="works-title">
-              {t(labels.works)}
+              {t(narrow && paneTopic === 'experience' ? labels.experience : labels.works)}
             </h2>
             <div className="works-pane" ref={paneRef}>
               <div className="works-track" ref={trackRef}>
+                {narrow && (
+                  <article className="wk-card wk-exp" id="experience">
+                    {timelineList(true)}
+                  </article>
+                )}
                 {cards.map((c, i) => (
                   <article key={c.key} className="wk-card" id={c.kind === 'contact' ? 'contact' : c.kind === 'interests' ? 'interests' : undefined}>
                     <span className="wk-no">{String(i + 1).padStart(2, '0')}</span>
