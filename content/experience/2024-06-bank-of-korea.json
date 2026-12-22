@@ -3,16 +3,16 @@
   "end": "2024.07",
   "org": {
     "en": "Bank of Korea",
-    "ko": "한국은행"
+    "ko": "한국은행 (Bank of Korea)"
   },
   "role": {
     "en": "Statistics Research Assistant, National B/S Team",
-    "ko": "국민대차대조표팀 통계 연구보조원"
+    "ko": "국민대차대조표팀 통계보조원"
   },
   "points": [
     {
       "en": "Executed reconciliation between corporate disclosure data from DART and BOK data for Construction in Progress (CIP) account",
-      "ko": "건설중인자산 계정에 대한 기업 공시자료(DART)와 한국은행 통계자료 간 대조 수행"
+      "ko": "건설중인자산 계정에 대한 기업 공시자료(DART)와 한국은행 자료 간 대조 수행"
     }
   ]
 }
