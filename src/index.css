@@ -149,6 +149,8 @@ main { position: relative; z-index: 1; }
   color: var(--ink);
   /* when it wraps, split it into even lines instead of leaving one word alone */
   text-wrap: balance;
+  /* full-height figures: Cormorant's default old-style 7 and 5 sit below the line */
+  font-variant-numeric: lining-nums;
 }
 :lang(ko) .about-body { font-size: clamp(17px, 1.5vw, 26px); line-height: 1.6; }
 .about-links {
