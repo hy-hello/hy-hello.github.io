@@ -11,82 +11,20 @@
   },
   "points": [
     {
-      "en": "Grant administration",
-      "ko": "연구비 관리",
-      "items": [
-        {
-          "en": "Provide budget justification for grant proposal, while preparing financial reports in compliance with policies and guidelines",
-          "ko": "연구비 신청을 위한 예산 산출 근거 작성 및 관련 규정과 지침에 따른 재무 보고서 작성"
-        },
-        {
-          "en": "Provide support in preparing legal documentation (e.g. MOU, service agreement, contract, etc.) utilizing standard templates",
-          "ko": "표준 양식을 활용한 MOU, 용역계약서, 기타 계약서 등 법률 문서 작성 지원"
-        },
-        {
-          "en": "Provide support in managing sub-awards, sub-grants, collaboration and other vendors",
-          "ko": "연구비 재위탁·재교부 및 협력기관·기타 거래업체 관리 지원"
-        },
-        {
-          "en": "Communicate with Finance for grant initiation and closing",
-          "ko": "연구비 개시 및 종료 절차 관련 재무팀과의 업무 협의"
-        },
-        {
-          "en": "Coordinate any IRB approvals required for projects",
-          "ko": "프로젝트별 IRB 승인 절차 조율"
-        }
-      ]
+      "en": "Manage budgets and financial reporting for global public health research grants, in line with IVI and sponsor guidelines",
+      "ko": "IVI 및 연구비 지원기관 지침에 따른 국제보건 연구과제 예산 관리 및 재무 보고"
     },
     {
-      "en": "Project/budget administration",
-      "ko": "프로젝트 및 예산 관리",
-      "items": [
-        {
-          "en": "Maintain approved and updated project budgets to facilitate ongoing financial analysis",
-          "ko": "지속적인 재무 분석을 위한 프로젝트별 승인 예산 관리 및 최신화"
-        },
-        {
-          "en": "Prepare financial reports in accordance with IVI and/or sponsor templates and guidelines",
-          "ko": "IVI 및 연구비 지원기관의 해당 양식과 지침에 따른 재무 보고서 작성"
-        },
-        {
-          "en": "Support preparation of budget and expenditure projections",
-          "ko": "예산 및 지출 전망치 산정 지원"
-        },
-        {
-          "en": "Provide support in planning, monitoring and validating resource (FTE & external) utilization",
-          "ko": "인력(FTE) 및 외부 자원 활용 계획 수립, 활용 현황 모니터링 및 검증 지원"
-        },
-        {
-          "en": "Monitor and validate individual project cost expenditures, analyze financial status, and advise project team members on funding execution",
-          "ko": "프로젝트별 지출 내역 모니터링 및 검증, 재무 현황 분석, 프로젝트 팀원 대상 연구비 집행 자문"
-        }
-      ]
+      "en": "Monitor project expenditures and resource (FTE) use, analyze financial status, and advise project teams on grant spending",
+      "ko": "과제별 연구비 집행 및 인력 투입(FTE) 현황 모니터링, 재무상태 분석 및 연구팀 대상 연구비 집행 자문"
     },
     {
-      "en": "Logistics and administration",
-      "ko": "운영 및 행정 지원",
-      "items": [
-        {
-          "en": "Provide logistics support in procurement for the project and functions",
-          "ko": "프로젝트 및 각 부문에 필요한 물품·서비스 조달 실무 지원"
-        },
-        {
-          "en": "Provide logistic/administrative support in arranging meetings, conferences, workshops etc.",
-          "ko": "회의, 컨퍼런스, 워크숍 등 행사 준비 및 운영·행정 지원"
-        },
-        {
-          "en": "Coordinate and support disbursement of project funds",
-          "ko": "프로젝트 자금 지급 절차 조율 및 지원"
-        },
-        {
-          "en": "Manage project archiving system",
-          "ko": "프로젝트 기록물 관리 시스템 운영"
-        },
-        {
-          "en": "Arrange and provide secretarial support stakeholders’ meetings, committees, and other corporate meetings",
-          "ko": "이해관계자 회의, 위원회 및 기타 기관 회의 개최 준비와 사무 지원"
-        }
-      ]
+      "en": "Support the full grant cycle, from budget justification for proposals to close-out, including sub-awards, MOUs and contracts, and IRB approvals",
+      "ko": "연구제안서 예산 산출 근거 작성부터 과제 종료까지 연구비 관리 전 과정 지원(하위 연구비 지원 협약, MOU 및 계약 체결, IRB 승인 포함)"
+    },
+    {
+      "en": "Coordinate procurement, fund disbursement, and stakeholder meetings that keep research projects on track",
+      "ko": "연구과제의 원활한 추진을 위한 조달, 연구비 지급 및 이해관계자 회의 조율"
     }
   ]
 }
