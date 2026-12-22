@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cream · 가방 없는 버전</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:500vh;background:#f4ede2;color:#382b22;font:16px system-ui,sans-serif}
+main{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:clamp(20px,4vw,54px);background:radial-gradient(ellipse at 52% 43%,#fffef9,transparent 70%)}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:16px}h1{font:italic 42px Georgia,serif;margin:0;letter-spacing:-2px}
+button{background:none;border:1px solid #916e5460;border-radius:30px;padding:10px 20px;font:inherit;color:inherit;cursor:pointer}
+button:hover{background:#fff9}section{min-height:0;position:relative}canvas{position:absolute;width:100%;height:100%;inset:0}
+#msg{position:absolute;inset:45% 0 auto;text-align:center;line-height:1.6;word-break:keep-all}
+footer{font-size:14px}aside{height:3px;background:#dccfc0;flex:1;max-width:36vw}i{display:block;background:#975638;width:100%;height:100%;transform:scaleX(0);transform-origin:left}
+</style>
+<main>
+<header><h1>Cream <small style="font:12px system-ui;letter-spacing:0">No Bag</small></h1><button id="angle">옆모습 보기</button></header>
+<section><canvas></canvas><div id="msg" role="status">캐릭터를 불러오는 중입니다…</div></section>
+<footer><span id="hint">↓ 아래로 스크롤하면 걸어요</span><aside><i></i></aside><span id="pct">0%</span></footer>
+</main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"}}
+</script>
+<script type="module">
+const el=id=>document.getElementById(id), msg=el('msg'), button=el('angle');
+async function start(){
+ if(location.protocol==='file:'){msg.textContent='README.txt에 따라 로컬 서버에서 열어 주세요. 영상은 Walk-preview.mp4에서 바로 볼 수 있어요.';return}
+ const [T,{GLTFLoader},{attachScrollWalk}]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('./Cream-NoBag.mjs')]);
+ const canvas=document.querySelector('canvas'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);
+ camera.position.set(0,1.18,5);camera.lookAt(0,.83,0);
+ const key=new T.DirectionalLight(0xfff3e0,2.1);key.position.set(-3,5,4);
+ const rim=new T.DirectionalLight(0xffe6ce,2.2);rim.position.set(3,4,-3);
+ scene.add(key,rim,new T.HemisphereLight(0xfffaff,0xe6d4c5,1.8));
+ const gltf=await new GLTFLoader().loadAsync('./Cream-NoBag.glb');
+ const pivot=new T.Group();pivot.add(gltf.scene);scene.add(pivot);
+ const shade=document.createElement('canvas');shade.width=shade.height=128;
+ const ctx=shade.getContext('2d'),g=ctx.createRadialGradient(64,64,0,64,64,64);
+ g.addColorStop(0,'rgba(67,36,13,.35)');g.addColorStop(1,'rgba(67,36,13,0)');ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+ const shadow=new T.Mesh(new T.PlaneGeometry(1.06,.96),new T.MeshBasicMaterial({map:new T.CanvasTexture(shade),transparent:true,depthWrite:false}));
+ shadow.rotation.x=-Math.PI/2;scene.add(shadow);
+ const avatar=attachScrollWalk(T,gltf);
+ function resize(){
+  const {clientWidth:w,clientHeight:h}=canvas;if(!w||!h)return;
+  renderer.setSize(w,h,false);const r=w/h,half=Math.max(.94,.48/r);
+  camera.left=-r*half;camera.right=r*half;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
+ }
+ new ResizeObserver(resize).observe(canvas.parentElement);resize();msg.hidden=true;
+ let side=false,last=performance.now();
+ button.onclick=()=>{side=!side;button.textContent=side?'정면 보기':'옆모습 보기'};
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ renderer.setAnimationLoop(now=>{
+  const dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now;
+  const progress=Math.min(1,Math.max(0,scrollY/(document.documentElement.scrollHeight-innerHeight)));
+  document.querySelector('i').style.transform='scaleX('+progress+')';el('pct').textContent=Math.round(progress*100)+'%';
+  el('hint').textContent=reduce.matches?'동작 줄이기 사용 중':progress>=.999?'↑ 위로 올려 다시 시작하세요':'↓ 아래로 스크롤하면 걸어요';
+  pivot.rotation.y+=((side?1.36:0)-pivot.rotation.y)*(reduce.matches?1:1-Math.exp(-9*dt));
+  avatar.update(dt);renderer.render(scene,camera);
+ });
+}
+start().catch(err=>{console.error(err);msg.textContent='로딩에 실패했습니다. 인터넷 연결, WebGL 지원 여부와 파일 경로를 확인해 주세요.'});
+</script></html>

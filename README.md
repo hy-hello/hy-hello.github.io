@@ -1,6 +1,6 @@
 # 김혜연의 개인 프로필 사이트
 
-공개 주소는 `https://hy-hello.github.io`입니다. 아직 정하지 않은 시안은 `https://hy-hello.github.io/v3/`(배경, 비교 페이지는 `/v3/bg-drafts.html`)과 `https://hy-hello.github.io/v4/`(Cream 캐릭터)에서 볼 수 있습니다.
+공개 주소는 `https://hy-hello.github.io`입니다. 지금 버전은 v4(Cream 캐릭터, 떠다니는 파스텔 오브제 배경)입니다. 지난 버전은 태그 `v1-m5-character3`, `v2-scroll-camera`, `v3-bg-drafts`(이전 캐릭터와 배경 시안 4개)와 작업 폴더의 `profile-page/backups/`에 보관합니다.
 
 ## 내 컴퓨터에서 보기
 
@@ -34,6 +34,8 @@ npm run dev
 
 ## 기획과 시안
 
-최신 기획서는 작업 폴더의 `profile-page/planning/SPEC.md`입니다. 이 저장소만 받은 경우 [구현 요약](SPEC.md)을 참고하세요. 기능을 완성하면 [PR을 만들고 병합 전에 사용자에게 확인합니다](CLAUDE.md#기능별-pr과-병합). `main`, `v3`, `v4`에 푸시하거나 PR을 병합하면 GitHub Actions가 사이트를 다시 만들어 몇 분 뒤 공개 주소에 반영합니다. 진행 상황은 저장소의 Actions 탭에서 볼 수 있습니다.
+최신 기획서는 작업 폴더의 `profile-page/planning/SPEC.md`입니다. 이 저장소만 받은 경우 [구현 요약](SPEC.md)을 참고하세요. 기능을 완성하면 [PR을 만들고 병합 전에 사용자에게 확인합니다](CLAUDE.md#기능별-pr과-병합). `main`에 푸시하거나 PR을 병합하면 GitHub Actions가 사이트를 다시 만들어 몇 분 뒤 공개 주소에 반영합니다. 진행 상황은 저장소의 Actions 탭에서 볼 수 있습니다.
 
-3D 시안은 별도 파일 `profile-page/planning/references/character-glb-compare.html`을 더블클릭해 비교합니다. 시안 파일은 이 저장소에 포함되지 않으며 2D 사이트 실행에도 필요하지 않습니다.
+캐릭터 Cream(가방 없는 버전)은 원본 폴더 그대로 `assets/characters/cream-nobag/`에 있습니다. 사이트는 이 폴더의 `Cream-NoBag.glb`(모델, 텍스처, Idle·Walk 동작)를 불러오고(휴대폰은 이미지만 줄여 새로 만든 `Cream-NoBag-mobile.glb`), 나머지 파일(설명서 `README.txt`, 미리보기 영상·그림, 연결 예제 `Cream-NoBag.mjs`·`index.html`)은 참고용입니다. 개발 서버를 켠 상태에서 `/assets/characters/cream-nobag/index.html`을 열면 원래 예제 화면도 볼 수 있습니다.
+
+이전 3D 시안은 별도 파일 `profile-page/planning/references/character-glb-compare.html`을 더블클릭해 비교합니다. 시안 파일은 이 저장소에 포함되지 않으며 2D 사이트 실행에도 필요하지 않습니다.

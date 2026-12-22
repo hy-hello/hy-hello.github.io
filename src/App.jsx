@@ -8,6 +8,31 @@ import { measure, scroll } from './scroll.js'
 // All content lives in src/data/*.json. Text that differs by language is written as
 // { "en": "...", "ko": "..." }; anything else (dates, links, tool names) is a plain value.
 const LANGS = ['en', 'ko']
+// narrow screens: the works card pane covers this share of the screen (character above it),
+// and grows up to PANE_MAX when the contact card needs more room. Both are shares of the
+// window with the browser's address bar fully open, the smallest it gets.
+const PANE_SHARE = 0.7
+const PANE_MAX = 0.78
+// phone browsers grow and shrink their address bar as you scroll (and bring it back when
+// you push past the end of the page); height changes smaller than this are taken as that
+// and do not re-lay the works section out
+const BAR_SLACK = 160
+
+// the window height with the address bar open (svh) and closed (lvh); plain innerHeight
+// where the browser does not know these units
+function barHeights() {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none'
+  document.body.appendChild(probe)
+  const read = (unit) => {
+    probe.style.height = '0px'
+    probe.style.height = `100${unit}`
+    return probe.offsetHeight || window.innerHeight
+  }
+  const out = { small: read('svh'), large: read('lvh') }
+  probe.remove()
+  return out
+}
 const STORAGE_KEY = 'lang'
 
 function initialLang() {
@@ -115,43 +140,104 @@ export default function App() {
 
   useReveal()
 
-  // Scroll drives two things: the camera (through scroll.t) and, on wide screens, the
-  // sideways slide of the work cards.
+  // Scroll drives two things: the camera (through scroll.t) and the work cards (sideways on
+  // wide screens, upward inside the bottom pane on narrow ones).
   useEffect(() => {
     let frame = 0
+    // the lowest and highest window heights seen at this width (narrow screens)
+    const view = { width: 0, low: 0, high: 0 }
     function update() {
       frame = 0
       if (!heroRef.current || !resumeRef.current || !worksRef.current) return
-      scroll.t = measure(heroRef.current, resumeRef.current, worksRef.current)
-      const w = Math.min(1, Math.max(0, scroll.t - 3))
-      setProgress(w)
-      // Wide screens: once the camera has finished at her feet, the card pane slides in from
-      // the right (instead of rising from below) and the "Works" title fades in.
       const wide = window.matchMedia('(min-width: 900px)').matches
       const pane = paneRef.current
+      const track = trackRef.current
+      // Narrow screens: the bottom pane takes PANE_SHARE of the screen and the character
+      // stands in the strip above. The strip keeps one height (in pixels) whatever the
+      // address bar does; when the bar folds away the pane gets the extra room. The last card
+      // (contact) is stretched to fill the pane so it ends the scroll on its own; if its
+      // content is taller (short screens), the pane grows to fit it, up to PANE_MAX. The cards
+      // scroll up inside the pane at the same speed as the finger, so the section is one
+      // screen tall plus the part of the cards that does not fit in the pane. Wide screens
+      // keep the layout set in index.css.
+      const last = track ? track.lastElementChild : null
+      let rise = 0
+      let paneHeight = 0
+      let stripTop = 0
+      if (!wide) {
+        const vw = window.innerWidth
+        const vh = window.innerHeight
+        if (vw !== view.width || vh < view.low - BAR_SLACK || vh > view.high + BAR_SLACK) {
+          const bars = barHeights()
+          view.width = vw
+          view.low = Math.min(vh, bars.small)
+          view.high = Math.max(vh, bars.large)
+        } else {
+          view.low = Math.min(view.low, vh)
+          view.high = Math.max(view.high, vh)
+        }
+      }
+      if (!wide && pane && track && last) {
+        // sized on the shortest window, so the pane never changes size with the address bar
+        const vh = view.low
+        const top = last.getBoundingClientRect().top
+        const end = last.lastElementChild ? last.lastElementChild.getBoundingClientRect().bottom : top
+        const content = end - top + (parseFloat(getComputedStyle(last).paddingBottom) || 0)
+        paneHeight = Math.round(Math.min(Math.max(content, vh * PANE_SHARE), vh * PANE_MAX))
+        stripTop = Math.round(vh - paneHeight)
+        const lastHeight = Math.max(content, paneHeight)
+        rise = Math.max(0, track.offsetHeight - last.offsetHeight + lastHeight - paneHeight)
+      }
+      if (pane) {
+        // the pane runs from the bottom of the strip to the bottom of the window
+        const t = stripTop ? `${stripTop}px` : ''
+        if (pane.style.top !== t) pane.style.top = t
+      }
+      if (last) {
+        const h = paneHeight ? `${paneHeight}px` : ''
+        if (last.style.minHeight !== h) last.style.minHeight = h
+      }
+      scroll.top = stripTop
+      // sized on the tallest window, so the last card can always be reached; with the address
+      // bar showing, the last few pixels of scroll just hold the end
+      const height = wide ? '' : `${Math.round(view.high + rise)}px`
+      if (worksRef.current.style.height !== height) worksRef.current.style.height = height
+      scroll.t = measure(heroRef.current, resumeRef.current, worksRef.current)
+      if (!wide && rise > 0) {
+        // the cards follow the finger 1:1 whatever the window height is, and the end stays
+        // the end (she keeps standing) when the address bar comes and goes
+        const into = window.scrollY - (worksRef.current.getBoundingClientRect().top + window.scrollY)
+        if (into >= 0) scroll.t = 3 + Math.min(1, into / rise)
+      }
+      const w = Math.min(1, Math.max(0, scroll.t - 3))
+      setProgress(w)
+      // once the camera has finished at her feet, the card pane slides in (from the right on
+      // wide screens, from the bottom on narrow ones) and the "Works" title fades in
       const title = worksRef.current.querySelector('.works-title')
       if (pane && title) {
         const e = Math.min(1, Math.max(0, scroll.t - 2))
         const slide = e * e * (3 - 2 * e)
         const fade = Math.min(1, Math.max(0, (e - 0.5) / 0.5))
-        pane.style.transform = wide ? `translate3d(${(1 - slide) * 100}%, 0, 0)` : ''
-        pane.style.visibility = wide ? (e === 0 ? 'hidden' : 'visible') : ''
-        title.style.opacity = wide ? String(fade) : ''
+        const off = `${(1 - slide) * 100}%`
+        pane.style.transform = wide ? `translate3d(${off}, 0, 0)` : `translate3d(0, ${off}, 0)`
+        pane.style.visibility = e === 0 ? 'hidden' : 'visible'
+        title.style.opacity = String(fade)
       }
-      const track = trackRef.current
-      if (track) {
+      if (track && !wide) {
+        track.style.transform = `translate3d(0, ${-w * rise}px, 0)`
+      } else if (track) {
         // Wide screens: the cards live in the right pane, one card fills it at a time. Each
         // card holds still for a while, then the next one slides in, so a card is never
         // left half-shown. The character in the left pane is never covered.
         const n = track.children.length
         let index = 0
-        if (wide && n > 1) {
+        if (n > 1) {
           const p = w * (n - 1)
           const i = Math.min(n - 2, Math.floor(p))
           const f = Math.min(1, Math.max(0, (p - i - 0.3) / 0.4))
           index = i + f * f * (3 - 2 * f)
         }
-        track.style.transform = wide ? `translate3d(${-index * 100}%, 0, 0)` : ''
+        track.style.transform = `translate3d(${-index * 100}%, 0, 0)`
       }
     }
     function onScroll() {
@@ -160,7 +246,11 @@ export default function App() {
     update()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
+    // the cards change height with the language and once the fonts load
+    const watch = new ResizeObserver(onScroll)
+    if (trackRef.current) watch.observe(trackRef.current)
     return () => {
+      watch.disconnect()
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
       if (frame) cancelAnimationFrame(frame)
