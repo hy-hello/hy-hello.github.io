@@ -2,8 +2,8 @@
   "name": { "en": "Hyeyeon Kim", "ko": "김혜연" },
   "hello": { "en": "Hi, I’m Hyeyeon.", "ko": "안녕하세요, 김혜연입니다." },
   "headline": {
-    "en": "Project Orchestrator. I Get Things Done.",
-    "ko": "프로젝트 오케스트레이터. 맡은 일을 해냅니다."
+    "en": "Project Orchestrator.",
+    "ko": "프로젝트 오케스트레이터."
   },
   "subtitle": {
     "en": "From a 1.1GW offshore wind project to global public health grants, I take complex work end to end.",
