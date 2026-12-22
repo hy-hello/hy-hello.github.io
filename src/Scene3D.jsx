@@ -34,7 +34,7 @@ const WALK_FROM = 2.15
 const WALK_FULL = 2.6
 const END_T = 3.99
 const STOP_AFTER = 10
-const STOP_AFTER_NARROW = 3
+const STOP_AFTER_NARROW = 2
 // over the works section she turns to face the camera
 const FACE_FROM = 2.5
 const FACE_FULL = 3.0
