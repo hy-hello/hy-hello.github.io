@@ -22,9 +22,16 @@
 
 ## 캐릭터
 
-- 캐릭터 Cream의 원본 폴더는 [`assets/models/hannah-image/`](assets/models/hannah-image)입니다. 넓은 화면은 그 안의 `Cream-Idle-Walk.glb`를 그대로 씁니다.
+- 캐릭터 Cream의 원본 폴더는 [`assets/models/hannah-image/`](assets/models/hannah-image)입니다. 넓은 화면은 그 안의 `Cream-C1.glb`를 그대로 씁니다.
 - 휴대폰·태블릿은 이미지를 줄이고 압축한 `assets/models/cream-mobile.glb`를 씁니다. 모델을 바꾸면 이 파일도 다시 만듭니다.
-- 폴더의 `index.html`, `Cream-Idle-Walk.mjs`, 미리보기 그림과 영상은 원본 보관용이며 사이트에는 쓰지 않습니다.
+- 폴더의 `index.html`, `Cream-C1.mjs`, 미리보기 그림과 영상은 원본 보관용이며 사이트에는 쓰지 않습니다.
+
+## 첫 장면
+
+- 처음 스크롤하는 동안 사진이 캐릭터 그림으로 바뀌고, 3D 캐릭터가 액자 밖으로 튀어나옵니다. 순서와 속도는 [`src/introState.js`](src/introState.js) 위쪽 숫자로, 스크롤 길이는 [`src/index.css`](src/index.css)의 `.opening` 높이로 고칩니다.
+- 그림 파일은 [`assets/intro/`](assets/intro)에 있습니다. `photo.webp`(사진), `toon.webp`(캐릭터 그림), `toon-back.webp`(인물을 뺀 배경), `toon-mask.webp`(인물 영역), `morph.json`(사진과 그림의 눈·코·입 위치를 잇는 표)입니다. 사진이나 그림을 바꾸면 다섯 파일을 함께 다시 만들어야 합니다.
+- 휴대폰에서는 이어서 사진 속 숲길을 걷습니다. 구간마다 카메라 위치는 [`src/Scene3D.jsx`](src/Scene3D.jsx)의 `narrowKeys`, 길과 이정표는 [`src/Road.jsx`](src/Road.jsx), 자작나무·수선화·돌탑은 [`src/Grove.jsx`](src/Grove.jsx)에서 고칩니다.
+- 기기에서 동작 줄이기를 켰거나 WebGL이 없으면 이 장면을 건너뜁니다.
 
 ## 글꼴과 참고
 

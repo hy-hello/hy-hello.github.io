@@ -3,7 +3,8 @@ import profile from '../content/profile.json'
 import labels from '../content/labels.json'
 import interests from '../content/interests.json'
 import contact from '../content/contact.json'
-import { measure, scroll } from './scroll.js'
+import { measure, measureIntro, scroll } from './scroll.js'
+import PHOTO_URL from '../assets/intro/photo.webp'
 
 // All text on the page lives in content/ at the top of the repo. Text that differs by
 // language is written as { "en": "...", "ko": "..." }; anything else (dates, links, tool
@@ -79,14 +80,13 @@ class SceneBoundary extends Component {
   }
 }
 
-function Backdrop() {
-  const [ok] = useState(hasWebGL)
+function Backdrop({ ok, still, onPicture }) {
   if (!ok) return null
   return (
     <div className="backdrop" aria-hidden="true">
       <SceneBoundary>
         <Suspense fallback={null}>
-          <Scene3D />
+          <Scene3D still={still} onPicture={onPicture} />
         </Suspense>
       </SceneBoundary>
     </div>
@@ -135,6 +135,13 @@ export default function App() {
   const [lang, setLang] = useState(initialLang)
   const t = (value) => (value && typeof value === 'object' ? value[lang] ?? value.en : value)
   const period = (item) => `${item.start} – ${item.end ?? t(labels.present)}`
+  // the opening (photo → drawing → 3D, see Intro.jsx) needs WebGL and is skipped when the
+  // device asks for less motion: the page then starts on the first screen
+  const [webgl] = useState(hasWebGL)
+  const [opening] = useState(() => webgl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  // the photo is on the page at once, and handed to the 3D scene when that is ready
+  const [pictureReady, setPictureReady] = useState(false)
+  const introRef = useRef(null)
   const heroRef = useRef(null)
   const resumeRef = useRef(null)
   const worksRef = useRef(null)
@@ -171,7 +178,7 @@ export default function App() {
     const view = { width: 0, low: 0, high: 0 }
     function update() {
       frame = 0
-      if (!heroRef.current || !resumeRef.current || !worksRef.current) return
+      if (!introRef.current || !heroRef.current || !resumeRef.current || !worksRef.current) return
       const wide = window.matchMedia('(min-width: 900px)').matches
       const pane = paneRef.current
       const track = trackRef.current
@@ -225,7 +232,14 @@ export default function App() {
       // bar showing, the last few pixels of scroll just hold the end
       const height = wide ? '' : `${Math.round(view.high + rise)}px`
       if (worksRef.current.style.height !== height) worksRef.current.style.height = height
-      scroll.t = measure(heroRef.current, resumeRef.current, worksRef.current)
+      scroll.p = measureIntro(introRef.current, heroRef.current)
+      // the first screen's text comes in as she lands
+      const said = Math.min(1, Math.max(0, (scroll.p - 0.86) / 0.12))
+      heroRef.current.style.setProperty('--said', said.toFixed(3))
+      heroRef.current.classList.toggle('unsaid', said === 0)
+      // if the 3D print never arrives, the plain photo still makes way for her
+      heroRef.current.style.setProperty('--photo', (1 - Math.min(1, Math.max(0, (scroll.p - 0.55) / 0.15))).toFixed(3))
+      scroll.t = measure(introRef.current, heroRef.current, resumeRef.current, worksRef.current)
       if (!wide && rise > 0) {
         // the cards follow the finger 1:1 whatever the window height is, and the end stays
         // the end (she keeps standing) when the address bar comes and goes
@@ -332,6 +346,11 @@ export default function App() {
       </ol>
   )
 
+  // the links wait, unseen, through the opening: reaching one with the keyboard skips to them
+  function showAbout() {
+    if (scroll.p < 1) window.scrollTo(0, introRef.current.offsetTop + introRef.current.offsetHeight - heroRef.current.offsetHeight)
+  }
+
   const other = lang === 'en' ? 'ko' : 'en'
 
   // Only a click on the button is remembered. A ?lang= link sets the first view but is
@@ -361,7 +380,7 @@ export default function App() {
 
   return (
     <>
-      <Backdrop />
+      <Backdrop ok={webgl} still={!opening} onPicture={() => setPictureReady(true)} />
       <div className="grain" aria-hidden="true" />
 
       <div className="topbar">
@@ -376,7 +395,18 @@ export default function App() {
       </div>
 
       <main>
+        <div className={opening ? 'opening' : undefined} ref={introRef}>
         <header id="intro" className="hero" ref={heroRef}>
+          {opening && (
+            <img
+              className={pictureReady ? 'opening-photo handed' : 'opening-photo'}
+              src={PHOTO_URL}
+              width="960"
+              height="1280"
+              alt={t(profile.name)}
+              fetchPriority="high"
+            />
+          )}
           <span className="mark tl" aria-hidden="true">+</span>
           <span className="mark tr" aria-hidden="true">+</span>
           <span className="mark bl" aria-hidden="true">+</span>
@@ -389,7 +419,7 @@ export default function App() {
           <div className="meta meta-caps meta-tr">{t(labels.portfolio)}</div>
           <div className="meta meta-caps meta-right">{t(profile.hello)}</div>
 
-          <div className="about">
+          <div className="about" onFocus={showAbout}>
             <h1 className="about-title">{t(labels.aboutTitle)}</h1>
             <p className="about-body">{t(profile.subtitle)}</p>
             <ul className="about-links">
@@ -411,6 +441,7 @@ export default function App() {
             <span className="scroll-cue-line" />
           </div>
         </header>
+        </div>
 
         {narrow ? (
           // narrow screens: an empty stretch of scroll where she turns once on the spot; the

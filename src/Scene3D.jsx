@@ -7,7 +7,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { scroll } from './scroll.js'
 import { Floaters } from './Floaters.jsx'
 import { Road, RoadFog } from './Road.jsx'
-import CREAM_URL from '../assets/models/hannah-image/Cream-Idle-Walk.glb?url'
+import { IntroClock, Petals, Picture } from './Intro.jsx'
+import { intro, throughPicture } from './introState.js'
+import CREAM_URL from '../assets/models/hannah-image/Cream-C1.glb?url'
 import CREAM_MOBILE_URL from '../assets/models/cream-mobile.glb?url'
 
 // v5 scene: the full-body character "Cream" (no bag, the revised model in assets/models/hannah-image) stands behind the page. Scrolling moves
@@ -35,6 +37,8 @@ const WALK_FULL = 2.6
 const END_T = 3.99
 const STOP_AFTER = 10
 const STOP_AFTER_NARROW = 2
+// the moment of the walk (seconds) she holds while jumping out of the picture: a long stride
+const STRIDE = 0.25
 // over the works section she turns to face the camera
 const FACE_FROM = 2.5
 const FACE_FULL = 3.0
@@ -64,19 +68,51 @@ const KEYS_WIDE = [
   { t: 3, y: 0.6, az: 14, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1, close: 0, ease: true }, // works: whole figure
   { t: 4, y: 0.6, az: 26, d: 2.9, lift: 0.12, x: -0.647, blur: 0, split: 1, close: 0 }, // end of works
 ]
-const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split', 'close']
-// Narrow screens show every section in the card pane, so the camera does no close-ups
-// there. From the first screen it pulls back and swings round to her right side while she
-// starts walking in place, then comes round to her front as the page goes on; a winding road
-// runs under her feet (see Road). Higher lift looks down onto the road. The works keys
-// keep split: 1 (she stands whole in the strip above the pane).
-const KEYS_NARROW = [
-  KEYS_WIDE[0],
-  { t: 0.7, y: 0.5, az: -90, d: 4.4, lift: 1.5, x: 0, blur: 0, split: 0, close: 0, ease: true }, // right side
-  { t: 2, y: 0.45, az: -45, d: 5.2, lift: 2.2, x: 0, blur: 0, split: 0, close: 0 }, // first signpost
-  { t: 3, y: 0.6, az: -20, d: 2.9, lift: 0.7, x: 0, blur: 0, split: 1, close: 0, ease: true }, // pane up
-  { t: 4, y: 0.6, az: 0, d: 2.9, lift: 0.7, x: 0, blur: 0, split: 1, close: 0 }, // contact: front
-]
+// Narrow screens show every section in the card pane, so the camera does no close-ups there:
+// it films her walk along the road (Road.jsx, Grove.jsx), one shot per part of the page. She
+// holds her place in the picture and the world moves around her; the camera stays on her
+// right all the way, so she always walks the same way across the screen.
+//   0 → 0.75  swings round behind her: the whole road ahead, with its signposts
+//   → 1.35    comes down beside her: a low tracking shot, flowers sliding past in front
+//   → 2       rises ahead of her as the first signpost arrives
+//   experience  walks along with her, drifting from ahead of her to beside her
+//   work        over her shoulder, looking where she is going
+//   interests   from above, the bends of the road around her
+//   contact     comes round to meet her face to face, closer than any shot before
+// Two more values here:
+//   off   where she stands across the screen, -1 to 1 (room is left on the side she walks to)
+//   fill  how tall she is in the strip above the pane, as a share of its height
+// marks: where the work, interests and contact cards reach the top of the pane (App.jsx)
+function narrowKeys([a, b, c]) {
+  const strip = { x: 0, blur: 0, split: 1, close: 0, ease: true }
+  const open = { x: 0, blur: 0, split: 0, close: 0, fill: 0.8, ease: true }
+  return [
+    { ...KEYS_WIDE[0], off: 0, fill: 0.8 },
+    { ...open, t: 0.75, y: 0.72, az: -157, d: 4.6, lift: 1.35, off: -0.08 },
+    { ...open, t: 1.35, y: 0.56, az: -92, d: 3.7, lift: 0.05, off: -0.18 },
+    { ...open, t: 2, y: 0.55, az: -42, d: 5, lift: 1.1, off: -0.34 },
+    // (in the strip the camera stands about 10 away, so these lifts are larger)
+    { ...strip, t: 3, y: 0.6, az: -34, d: 2.9, lift: 1.6, off: 0, fill: 0.8 },
+    { ...strip, t: 3 + a * 0.62, y: 0.6, az: -80, d: 2.9, lift: 0.5, off: 0, fill: 0.84 },
+    { ...strip, t: 3 + a, y: 0.6, az: -148, d: 2.9, lift: 2.4, off: 0.06, fill: 0.82 },
+    { ...strip, t: 3 + b, y: 0.5, az: -72, d: 2.9, lift: 6.5, off: 0, fill: 0.72 },
+    { ...strip, t: 3 + c, y: 0.62, az: 0, d: 2.9, lift: 0.4, off: -0.2, fill: 0.9 },
+  ]
+}
+let narrow = { marks: null, keys: narrowKeys([0.6, 0.8, 1]) }
+function keysNow() {
+  if (!NARROW.matches) return KEYS_WIDE
+  const m = scroll.marks
+  if (m && m !== narrow.marks && m.length === 3) {
+    // keep them in order, whatever the length of the cards
+    const a = Math.min(0.9, Math.max(0.1, m[0]))
+    const b = Math.min(0.96, Math.max(a + 0.03, m[1]))
+    narrow = { marks: m, keys: narrowKeys([a, b, 1]) }
+  }
+  return narrow.keys
+}
+const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split', 'close', 'off', 'fill']
+const REST = { off: 0, fill: 0.8 } // values the wide-screen keys leave out
 // close: 1 for the experience close-ups. On a tall screen the picture is narrow, so those
 // shots would fill it with one part of her; there the camera backs off in proportion to
 // the screen shape (about 2x on a phone, never more than PORTRAIT_FAR) to sweep over her
@@ -89,14 +125,17 @@ const NARROW = window.matchMedia('(max-width: 899px)')
 const TAN = Math.tan((FOV / 2) * DEG)
 
 function keyAt(t, out) {
-  const KEYS = NARROW.matches ? KEYS_NARROW : KEYS_WIDE
+  const KEYS = keysNow()
   let i = 0
   while (i < KEYS.length - 2 && t > KEYS[i + 1].t) i++
   const a = KEYS[i]
   const b = KEYS[i + 1]
   let f = Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t)))
   if (b.ease) f = f * f * (3 - 2 * f)
-  for (const k of FIELDS) out[k] = a[k] + (b[k] - a[k]) * f
+  for (const k of FIELDS) {
+    const from = a[k] ?? REST[k]
+    out[k] = from + ((b[k] ?? REST[k]) - from) * f
+  }
   return out
 }
 
@@ -112,7 +151,7 @@ function place(key, aspect, top, shot) {
   const az = key.az * DEG
   const split = top < 1 ? key.split : 0
   const far = aspect < 1 ? 1 + (Math.min(PORTRAIT_FAR, 1 / aspect) - 1) * key.close : 1
-  const d = key.d * far + (1.17 / (0.8 * top * 2 * TAN) - key.d * far) * split
+  const d = key.d * far + (1.17 / (key.fill * top * 2 * TAN) - key.d * far) * split
   shot.focus.set(0, key.y, 0)
   shot.pos.set(Math.sin(az) * d, key.y + key.lift * far, Math.cos(az) * d)
   tmpDir.copy(shot.focus).sub(shot.pos).normalize()
@@ -121,7 +160,7 @@ function place(key, aspect, top, shot) {
   // center at screen position x for the current window shape. Tall (phone) screens keep
   // her near the middle, since the text there sits on cards of its own; in the stacked
   // works section she is exactly in the middle.
-  const x = (aspect < 1 ? key.x * 0.15 : key.x) * (1 - split)
+  const x = (aspect < 1 ? key.x * 0.15 : key.x) * (1 - split) + key.off
   const side = -x * TAN * aspect
   shot.look.copy(shot.focus).addScaledVector(tmpRight, side * d)
   // aiming below her moves her up the screen: to the middle of the top part when stacked
@@ -138,9 +177,13 @@ function Character({ still }) {
   // the two motions stored in the model: Idle (4 s, standing) and Walk (1 s, in place)
   const anim = useRef(null)
   const body = useRef(null)
+  const stage = useRef(null)
   useLayoutEffect(() => {
     gltf.scene.traverse((o) => {
-      if (o.isMesh) o.frustumCulled = false
+      if (o.isMesh) {
+        o.frustumCulled = false
+        throughPicture(o.material)
+      }
     })
     const mixer = new AnimationMixer(gltf.scene)
     const clip = (name) => gltf.animations.find((c) => c.name === name)
@@ -153,7 +196,9 @@ function Character({ still }) {
     }
     mixer.update(0)
     anim.current = { mixer, idle, walk, blend: 0, atEnd: 0 }
+    intro.hasAvatar = true
     return () => {
+      intro.hasAvatar = false
       mixer.stopAllAction()
       mixer.uncacheRoot(gltf.scene)
       anim.current = null
@@ -163,6 +208,42 @@ function Character({ still }) {
     const a = anim.current
     if (!a) return
     const dt = Math.min(delta, 0.08)
+    // the opening places her (introState.js); after it she stands at the middle of the scene
+    if (stage.current) {
+      const g = stage.current
+      // drawn from the start (her material hides her behind the print), so the graphics card
+      // has her textures long before she jumps out
+      g.visible = true
+      if (intro.done) {
+        g.position.set(0, 0, 0)
+        g.rotation.set(0, 0, 0)
+        g.scale.setScalar(1)
+      } else {
+        g.position.copy(intro.pos)
+        g.rotation.set(...intro.rot)
+        g.scale.setScalar(intro.scale)
+      }
+    }
+    if (a.walk && !intro.done) {
+      // in the air she holds one stride of the walk, as far as the scroll says
+      // (a step still under way from further down the page fades out first)
+      const left = a.blend * Math.exp(-dt * 8)
+      if (left > intro.stride + 0.02) a.blend = left
+      else {
+        a.walk.timeScale = 0
+        a.walk.time = STRIDE
+        a.blend = intro.stride
+      }
+      a.atEnd = 0
+      a.walk.setEffectiveWeight(a.blend)
+      a.idle?.setEffectiveWeight(1 - a.blend)
+      a.mixer.update(dt)
+      // back from the works section in one leap: undo her turn toward the camera
+      if (body.current) body.current.rotation.y *= Math.exp(-dt * 8)
+      return
+    }
+    // on the road she steps out when the page moves faster
+    if (a.walk) a.walk.timeScale = NARROW.matches ? 1 + Math.min(0.7, Math.abs(scroll.pace ?? 0) * 0.16) : 1
     // turn toward the camera through the works section (she faces +z when not turned)
     if (body.current) {
       // narrow screens: she keeps facing along her road; the camera comes round to her front
@@ -190,8 +271,10 @@ function Character({ still }) {
     a.mixer.update(dt)
   })
   return (
-    <group ref={body} scale={MODEL_SCALE}>
-      <primitive object={gltf.scene} />
+    <group ref={stage} visible={false}>
+      <group ref={body} scale={MODEL_SCALE}>
+        <primitive object={gltf.scene} />
+      </group>
     </group>
   )
 }
@@ -222,8 +305,12 @@ function Background() {
   return <primitive attach="background" object={texture} />
 }
 
-// a soft round shadow under her feet
+// a soft round shadow under her feet; it grows as she lands from the opening
 function FloorShadow() {
+  const material = useRef(null)
+  useFrame(() => {
+    if (material.current) material.current.opacity = intro.done ? 1 : intro.land
+  })
   const texture = useMemo(() => {
     const c = document.createElement('canvas')
     c.width = c.height = 128
@@ -238,7 +325,7 @@ function FloorShadow() {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}>
       <planeGeometry args={[0.5, 0.5]} />
-      <meshBasicMaterial map={texture} transparent depthWrite={false} />
+      <meshBasicMaterial ref={material} map={texture} transparent depthWrite={false} opacity={0} />
     </mesh>
   )
 }
@@ -310,11 +397,12 @@ class Optional extends Component {
   }
 }
 
-export default function Scene3D() {
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// still: the device asks for less motion (decided once, in App.jsx, together with the opening)
+export default function Scene3D({ still, onPicture }) {
   const dofRef = useRef(null)
   return (
     <Canvas dpr={[1, LIGHT ? 1.5 : 2]} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
+      <IntroClock still={still} />
       <Background />
       <RoadFog />
       <Floaters />
@@ -328,6 +416,14 @@ export default function Scene3D() {
           <Character still={still} />
         </Suspense>
       </Optional>
+      {!still && (
+        <Optional>
+          <Suspense fallback={null}>
+            <Picture onReady={onPicture} />
+          </Suspense>
+          <Petals />
+        </Optional>
+      )}
       <CameraRig still={still} dofRef={dofRef} />
       {!LIGHT && (
         <EffectComposer multisampling={0}>

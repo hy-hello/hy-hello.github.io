@@ -1,10 +1,12 @@
-Cream  |  가방 없는 버전 · 스크롤 캐릭터 사용 안내
+Cream  |  가방 없는 C1 버전 · 스크롤 캐릭터 사용 안내
 
 원본 파일  20261221212956_8cb82d97.zip
 웹 모델  75,499개 삼각형 · 61개 뼈 · 4K 기본 색상 텍스처
-Eyes.png에서 왼쪽은 기존 모델, 오른쪽은 이번 모델입니다.
+Idle-compare.png와 Walk-compare.mp4의 왼쪽은 이전 자세, 오른쪽은 C1 자세입니다.
+대기할 때는 양발을 나란히 놓고 어깨에 힘을 뺀 채 손을 허벅지 옆에 둡니다.
 눈가와 눈썹의 형태를 살리고 머리 외곽과 옷, 몸통의 삼각형 수를 줄였습니다.
-걸을 때 양팔이 재킷에 파고들지 않도록 팔꿈치 간격과 아래팔 각도를 조절했습니다.
+C1의 팔 간격에 맞춰 걸을 때도 팔꿈치를 몸 가까이 두었습니다.
+팔을 앞뒤로 흔들 때 소매 안쪽이 재킷 옆면과 약간 겹칠 수 있습니다.
 재킷 앞뒤, 소매, 바지 밑단과 뒷머리에 보조 뼈 10개를 넣었습니다.
 관절에 기록된 움직임을 재생하므로 웹에서는 별도 물리 엔진이 필요하지 않습니다.
 걷는 동안 골반을 평균 약 2cm 높이고 상체와 목의 앞쪽 기울기를 줄였습니다.
@@ -20,7 +22,7 @@ Idle-preview.png는 양발을 바닥에 둔 대기 자세입니다. 두 파일�
 2. 브라우저에서 스크롤 테스트하기
 
 Python 3가 설치된 Mac에서는 터미널에 cd와 공백을 입력하고 압축을 푼
-Cream-Idle-Walk 폴더를 터미널로 끌어온 뒤 Enter를 누르세요.
+Cream-C1 폴더를 터미널로 끌어온 뒤 Enter를 누르세요.
 이후 다음 명령을 실행하세요.
 
 python3 -m http.server 8000 --bind 127.0.0.1
@@ -43,7 +45,7 @@ index.html을 더블 클릭하면 브라우저의 로컬 파일 제한으로 모
 
 4. 웹사이트에 넣기
 
-필수 파일은 Cream-Idle-Walk.glb와 Cream-Idle-Walk.mjs입니다.
+필수 파일은 Cream-C1.glb와 Cream-C1.mjs입니다.
 GLB 안에 모델, 텍스처, 뼈대 61개, Idle과 Walk가 들어 있습니다.
 스크롤 감지와 동작 전환은 MJS가 담당합니다. GLB만 올리면 스크롤에 반응하지 않습니다.
 기존 Three.js 프로젝트에서는 아래 코드를 참고하세요.
@@ -51,10 +53,10 @@ scene은 이미 만든 Three.js 장면이며 조명과 카메라가 필요합니
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { attachScrollWalk } from './Cream-Idle-Walk.mjs';
+import { attachScrollWalk } from './Cream-C1.mjs';
 
 const gltf = await new GLTFLoader().loadAsync(
-  new URL('./Cream-Idle-Walk.glb', import.meta.url).href
+  new URL('./Cream-C1.glb', import.meta.url).href
 );
 scene.add(gltf.scene);
 const avatar = attachScrollWalk(THREE, gltf);
@@ -83,7 +85,7 @@ travel은 페이지 전체 길이를 스크롤했을 때 모델의 로컬 Z축�
 
 6. Blender에서 편집하기
 
-별도 제공하는 Cream-Idle-Walk.blend는 웹 모델과 같은 메시와 원본 4K 재질을 포함한 편집용 파일로 웹 배포에는 필요 없습니다.
+별도 제공하는 Cream-C1.blend는 웹 모델과 같은 메시와 원본 4K 재질을 포함한 편집용 파일로 웹 배포에는 필요 없습니다.
 Blender 5.3에서 열면 Idle이 선택되어 있습니다. Space로 재생합니다.
 아마추어를 선택하고 Dope Sheet의 Action Editor에서 Idle과 Walk를 바꿀 수 있습니다.
 30fps 기준 Idle은 1~120프레임, Walk는 1~30프레임입니다.
