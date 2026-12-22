@@ -8,10 +8,11 @@
 
 | 위치 | 내용 |
 |---|---|
-| [`profile.json`](content/profile.json) | 이름, 한 줄 소개, 부제, 연락처 |
+| [`profile.json`](content/profile.json) | 이름, 한 줄 소개, 부제 |
 | [`experience/`](content/experience) | 경력과 학력 (항목마다 파일 하나) |
-| [`projects/`](content/projects) | 프로젝트 (항목마다 파일 하나) |
+| [`work/`](content/work) | 작업 (항목마다 파일 하나) |
 | [`interests.json`](content/interests.json) | 관심사, 공부하는 것, 도구 |
+| [`contact.json`](content/contact.json) | 연락처 안내 문구, 이메일, 링크 |
 | [`labels.json`](content/labels.json) | 버튼과 제목 글씨 |
 
 - 항목을 더할 때는 같은 폴더의 파일 하나를 복사해 `2026-08-ivi.json`처럼 `시작연월-이름` 형식으로 이름을 짓고 내용을 고칩니다. 지울 때는 파일을 지웁니다.

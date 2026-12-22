@@ -2,18 +2,19 @@ import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import profile from '../content/profile.json'
 import labels from '../content/labels.json'
 import interests from '../content/interests.json'
+import contact from '../content/contact.json'
 import { measure, scroll } from './scroll.js'
 
 // All text on the page lives in content/ at the top of the repo. Text that differs by
 // language is written as { "en": "...", "ko": "..." }; anything else (dates, links, tool
-// names) is a plain value. Experience and projects keep one file per item; they are shown
+// names) is a plain value. Experience and work keep one file per item; they are shown
 // newest first by their start date ("2025.10"), so adding one is just adding a file.
 const newestFirst = (files) =>
   Object.entries(files)
     .sort(([pathA, a], [pathB, b]) => b.start.localeCompare(a.start) || pathB.localeCompare(pathA))
     .map(([, item]) => item)
 const timeline = newestFirst(import.meta.glob('../content/experience/*.json', { eager: true, import: 'default' }))
-const projects = newestFirst(import.meta.glob('../content/projects/*.json', { eager: true, import: 'default' }))
+const works = newestFirst(import.meta.glob('../content/work/*.json', { eager: true, import: 'default' }))
 const LANGS = ['en', 'ko']
 // narrow screens: the works card pane covers this share of the screen (character above it),
 // and grows up to PANE_MAX when the contact card needs more room. Both are shares of the
@@ -144,6 +145,11 @@ export default function App() {
   // narrow screens: which part of the card pane is at its top (the title above shows it)
   const [paneTopic, setPaneTopic] = useState('experience')
 
+  // the signposts along her road (narrow screens) carry the section names
+  useEffect(() => {
+    scroll.signs = [labels.experience, labels.works, labels.interests, labels.contact].map((l) => l[lang] ?? l.en)
+  }, [lang])
+
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 899px)')
     const onChange = () => setNarrow(mq.matches)
@@ -226,15 +232,24 @@ export default function App() {
         const into = window.scrollY - (worksRef.current.getBoundingClientRect().top + window.scrollY)
         if (into >= 0) scroll.t = 3 + Math.min(1, into / rise)
       }
-      if (!wide && pane && track) {
-        // the title reads "Experience" until the experience card has left the top half of the pane
-        const exp = track.querySelector('.wk-exp')
-        const box = pane.getBoundingClientRect()
-        const topic = exp && exp.getBoundingClientRect().bottom > box.top + box.height / 2 ? 'experience' : 'works'
-        setPaneTopic(topic)
-      }
       const w = Math.min(1, Math.max(0, scroll.t - 3))
       setProgress(w)
+      if (!wide && track && paneHeight) {
+        // narrow screens: the title names the part whose first card has reached the top half
+        // of the pane (worked out from the scroll, so it is right even after a jump).
+        // scroll.marks are the scroll shares (0-1 through the pane) at which the work,
+        // interests and contact cards reach its top: she passes a signpost at each.
+        let topic = 'experience'
+        const marks = []
+        for (const name of ['work', 'interests', 'contact']) {
+          const first = track.querySelector(`[data-topic="${name}"]`)
+          if (!first) continue
+          if (first.offsetTop - w * rise < paneHeight / 2) topic = name
+          marks.push(rise > 0 ? Math.min(1, first.offsetTop / rise) : 1)
+        }
+        scroll.marks = marks
+        setPaneTopic(topic)
+      }
       // once the camera has finished at her feet, the card pane slides in (from the right on
       // wide screens, from the bottom on narrow ones) and the "Works" title fades in
       const title = worksRef.current.querySelector('.works-title')
@@ -262,6 +277,8 @@ export default function App() {
           index = i + f * f * (3 - 2 * f)
         }
         track.style.transform = `translate3d(${-index * 100}%, 0, 0)`
+        const shown = track.children[Math.round(index)]
+        setPaneTopic(shown?.dataset.topic ?? 'work')
       }
     }
     function onScroll() {
@@ -333,12 +350,14 @@ export default function App() {
     }
   }
 
-  const github = profile.links.find((l) => /github/i.test(l.href))
+  const github = contact.links.find((l) => /github/i.test(l.href))
   const cards = [
-    ...projects.map((p) => ({ kind: 'project', key: `p-${p.start}-${keyOf(p.name)}`, item: p })),
-    { kind: 'interests', key: 'interests' },
-    { kind: 'contact', key: 'contact' },
+    ...works.map((p) => ({ kind: 'project', topic: 'work', key: `p-${p.start}-${keyOf(p.name)}`, item: p })),
+    { kind: 'interests', topic: 'interests', key: 'interests' },
+    { kind: 'contact', topic: 'contact', key: 'contact' },
   ]
+  // the title above the card pane names the part of the page being read
+  const topicTitle = { experience: labels.experience, work: labels.works, interests: labels.interests, contact: labels.contact }
 
   return (
     <>
@@ -374,7 +393,7 @@ export default function App() {
             <h1 className="about-title">{t(labels.aboutTitle)}</h1>
             <p className="about-body">{t(profile.subtitle)}</p>
             <ul className="about-links">
-              {profile.links.map((l) => (
+              {contact.links.map((l) => (
                 <li key={l.href}>
                   <a href={l.href} target="_blank" rel="noreferrer">
                     {l.label}
@@ -382,7 +401,7 @@ export default function App() {
                 </li>
               ))}
               <li>
-                <a href={`mailto:${profile.email}`}>{t(labels.email)}</a>
+                <a href={`mailto:${contact.email}`}>{t(labels.email)}</a>
               </li>
             </ul>
           </div>
@@ -409,7 +428,7 @@ export default function App() {
         )}
 
         <section
-          id="projects"
+          id="work"
           className="works"
           ref={worksRef}
           aria-labelledby="works-title"
@@ -417,18 +436,18 @@ export default function App() {
         >
           <div className="works-stick">
             <h2 id="works-title" className="works-title">
-              {t(narrow && paneTopic === 'experience' ? labels.experience : labels.works)}
+              {t(topicTitle[paneTopic] ?? labels.works)}
             </h2>
             <div className="works-pane" ref={paneRef}>
               <div className="works-track" ref={trackRef}>
                 {narrow && (
-                  <article className="wk-card wk-exp" id="experience">
+                  <article className="wk-card wk-exp" id="experience" data-topic="experience">
                     {timelineList(true)}
                   </article>
                 )}
                 {cards.map((c, i) => (
-                  <article key={c.key} className="wk-card" id={c.kind === 'contact' ? 'contact' : c.kind === 'interests' ? 'interests' : undefined}>
-                    <span className="wk-no">{String(i + 1).padStart(2, '0')}</span>
+                  <article key={c.key} className="wk-card" id={c.kind === 'project' ? undefined : c.kind} data-topic={c.topic}>
+                    {c.kind === 'project' && <span className="wk-no">{String(i + 1).padStart(2, '0')}</span>}
 
                     {c.kind === 'project' && (
                       <>
@@ -480,15 +499,15 @@ export default function App() {
                     {c.kind === 'contact' && (
                       <>
                         <h3 className="wk-title">{t(labels.contact)}</h3>
-                        <span className="wk-tagline">{t(profile.contactNote)}</span>
+                        <span className="wk-tagline">{t(contact.note)}</span>
                         <ul className="wk-lines">
                           <li>
-                            <a className="wk-line-name" href={`mailto:${profile.email}`}>
-                              {profile.email}
+                            <a className="wk-line-name" href={`mailto:${contact.email}`}>
+                              {contact.email}
                             </a>
                             <span className="wk-line-accent">{t(labels.email)}</span>
                           </li>
-                          {profile.links.map((l) => (
+                          {contact.links.map((l) => (
                             <li key={l.href}>
                               <a className="wk-line-name" href={l.href} target="_blank" rel="noreferrer">
                                 {l.label}
