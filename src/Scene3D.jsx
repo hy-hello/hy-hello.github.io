@@ -6,14 +6,14 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { scroll } from './scroll.js'
 import { Floaters } from './Floaters.jsx'
-import CREAM_URL from '../assets/characters/cream-nobag/Cream-NoBag.glb?url'
-import CREAM_MOBILE_URL from '../assets/characters/cream-nobag/Cream-NoBag-mobile.glb?url'
+import CREAM_URL from '../assets/models/cream.glb?url'
+import CREAM_MOBILE_URL from '../assets/models/cream-mobile.glb?url'
 
 // v4 scene: the full-body character "Cream" (no bag) stands behind the page. Scrolling moves
 // the camera around her like a film camera: front on the first screen, then through the
 // experience section it circles slowly while sliding from the face down to the feet, then
 // pulls back for the works cards, where she starts walking in place. The model keeps its own
-// colors and texture. Its original folder (guide, previews) is kept in assets/characters/.
+// colors and texture.
 // Phones and tablets get a lighter scene, because Safari on iPhone closes a page that uses
 // too much memory ("a problem repeatedly occurred"). They load a copy of the model with
 // smaller textures (2048 color, 1024 normal and metal-roughness: about 34 MB of video memory
