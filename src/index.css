@@ -142,7 +142,8 @@ main { position: relative; z-index: 1; }
 :lang(ko) .about-title { font-size: min(88px, 5.8vw, calc((100vw - 48px) / 8.6)); letter-spacing: 0; }
 /* the one-line pitch under the title: large and bold */
 .about-body {
-  max-width: 920px;
+  /* wide enough for the pitch on one line on computers; in em so it grows with the text */
+  max-width: 44em;
   margin: 24px auto 0;
   font: 700 clamp(19px, 1.8vw, 30px)/1.3 var(--serif);
   color: var(--ink);
