@@ -26,6 +26,12 @@
 - 휴대폰·태블릿은 이미지를 줄이고 압축한 `assets/models/cream-mobile.glb`를 씁니다. 모델을 바꾸면 이 파일도 다시 만듭니다.
 - 폴더의 `index.html`, `Cream-C1.mjs`, 미리보기 그림과 영상은 원본 보관용이며 사이트에는 쓰지 않습니다.
 
+## 첫 장면
+
+- 처음 스크롤하는 동안 사진이 캐릭터 그림으로 바뀌고, 3D 캐릭터가 액자 밖으로 튀어나옵니다. 순서와 속도는 [`src/introState.js`](src/introState.js) 위쪽 숫자로, 스크롤 길이는 [`src/index.css`](src/index.css)의 `.opening` 높이로 고칩니다.
+- 그림 파일은 [`assets/intro/`](assets/intro)에 있습니다. `photo.webp`(사진, 위치 정보 삭제, 행인 얼굴 흐림), `toon.webp`(캐릭터 그림), `toon-back.webp`(인물을 뺀 배경), `toon-mask.webp`(인물 영역), `morph.json`(사진과 그림의 눈·코·입 위치를 잇는 표)입니다. 사진이나 그림을 바꾸면 다섯 파일을 함께 다시 만들어야 합니다.
+- 기기에서 동작 줄이기를 켰거나 WebGL이 없으면 이 장면을 건너뜁니다.
+
 ## 글꼴과 참고
 
 - 글꼴 Cormorant Upright(Copyright The Cormorant Project Authors)와 Gowun Batang(Copyright The Gowun Batang Project Authors)은 `@fontsource` 패키지로 사이트에 포함되며 SIL Open Font License 1.1을 따릅니다.

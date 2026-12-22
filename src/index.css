@@ -93,6 +93,33 @@ main { position: relative; z-index: 1; }
   height: 100svh;
   min-height: 560px;
 }
+/* the opening (Intro.jsx): the first screen is held in place for this much extra scroll */
+.opening { height: calc(100svh + 240vh); height: calc(100svh + 240svh); min-height: calc(560px + 240vh); }
+.opening .hero { position: sticky; top: 0; }
+.opening .about {
+  opacity: var(--said, 0);
+  transform: translate(-50%, calc((1 - var(--said, 0)) * 24px));
+}
+/* unseen but still there for screen readers and the keyboard (see showAbout in App.jsx) */
+.opening .unsaid .about { pointer-events: none; }
+/* the photo as it stands at the start of the opening, shown until the 3D scene draws the same
+   print in the same place (sizes match PIC_H, PIC_W in introState.js and the paper border in Intro.jsx) */
+.opening-photo {
+  --h: min(70vh, 80vw / 0.75);
+  --h: min(70svh, 80vw / 0.75);
+  position: absolute;
+  left: 50%;
+  top: 50vh;
+  top: 50svh;
+  height: var(--h);
+  width: calc(var(--h) * 0.75);
+  transform: translate(-50%, -50%);
+  outline: calc(var(--h) * 0.028) solid #fffefa;
+  box-shadow: 0 calc(var(--h) * 0.022) calc(var(--h) * 0.08) calc(var(--h) * 0.028) rgba(62, 58, 82, 0.22);
+  opacity: var(--photo, 1);
+  transition: opacity 0.3s ease, visibility 0s 0.3s;
+}
+.opening-photo.handed { opacity: 0; visibility: hidden; }
 .mark {
   position: absolute;
   font: 400 13px/13px var(--sans);

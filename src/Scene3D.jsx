@@ -7,6 +7,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { scroll } from './scroll.js'
 import { Floaters } from './Floaters.jsx'
 import { Road, RoadFog } from './Road.jsx'
+import { IntroClock, Petals, Picture } from './Intro.jsx'
+import { intro, throughPicture } from './introState.js'
 import CREAM_URL from '../assets/models/hannah-image/Cream-C1.glb?url'
 import CREAM_MOBILE_URL from '../assets/models/cream-mobile.glb?url'
 
@@ -35,6 +37,8 @@ const WALK_FULL = 2.6
 const END_T = 3.99
 const STOP_AFTER = 10
 const STOP_AFTER_NARROW = 2
+// the moment of the walk (seconds) she holds while jumping out of the picture: a long stride
+const STRIDE = 0.25
 // over the works section she turns to face the camera
 const FACE_FROM = 2.5
 const FACE_FULL = 3.0
@@ -138,9 +142,13 @@ function Character({ still }) {
   // the two motions stored in the model: Idle (4 s, standing) and Walk (1 s, in place)
   const anim = useRef(null)
   const body = useRef(null)
+  const stage = useRef(null)
   useLayoutEffect(() => {
     gltf.scene.traverse((o) => {
-      if (o.isMesh) o.frustumCulled = false
+      if (o.isMesh) {
+        o.frustumCulled = false
+        throughPicture(o.material)
+      }
     })
     const mixer = new AnimationMixer(gltf.scene)
     const clip = (name) => gltf.animations.find((c) => c.name === name)
@@ -153,7 +161,9 @@ function Character({ still }) {
     }
     mixer.update(0)
     anim.current = { mixer, idle, walk, blend: 0, atEnd: 0 }
+    intro.hasAvatar = true
     return () => {
+      intro.hasAvatar = false
       mixer.stopAllAction()
       mixer.uncacheRoot(gltf.scene)
       anim.current = null
@@ -163,6 +173,41 @@ function Character({ still }) {
     const a = anim.current
     if (!a) return
     const dt = Math.min(delta, 0.08)
+    // the opening places her (introState.js); after it she stands at the middle of the scene
+    if (stage.current) {
+      const g = stage.current
+      // drawn from the start (her material hides her behind the print), so the graphics card
+      // has her textures long before she jumps out
+      g.visible = true
+      if (intro.done) {
+        g.position.set(0, 0, 0)
+        g.rotation.set(0, 0, 0)
+        g.scale.setScalar(1)
+      } else {
+        g.position.copy(intro.pos)
+        g.rotation.set(...intro.rot)
+        g.scale.setScalar(intro.scale)
+      }
+    }
+    if (a.walk && !intro.done) {
+      // in the air she holds one stride of the walk, as far as the scroll says
+      // (a step still under way from further down the page fades out first)
+      const left = a.blend * Math.exp(-dt * 8)
+      if (left > intro.stride + 0.02) a.blend = left
+      else {
+        a.walk.timeScale = 0
+        a.walk.time = STRIDE
+        a.blend = intro.stride
+      }
+      a.atEnd = 0
+      a.walk.setEffectiveWeight(a.blend)
+      a.idle?.setEffectiveWeight(1 - a.blend)
+      a.mixer.update(dt)
+      // back from the works section in one leap: undo her turn toward the camera
+      if (body.current) body.current.rotation.y *= Math.exp(-dt * 8)
+      return
+    }
+    if (a.walk) a.walk.timeScale = 1
     // turn toward the camera through the works section (she faces +z when not turned)
     if (body.current) {
       // narrow screens: she keeps facing along her road; the camera comes round to her front
@@ -190,8 +235,10 @@ function Character({ still }) {
     a.mixer.update(dt)
   })
   return (
-    <group ref={body} scale={MODEL_SCALE}>
-      <primitive object={gltf.scene} />
+    <group ref={stage} visible={false}>
+      <group ref={body} scale={MODEL_SCALE}>
+        <primitive object={gltf.scene} />
+      </group>
     </group>
   )
 }
@@ -222,8 +269,12 @@ function Background() {
   return <primitive attach="background" object={texture} />
 }
 
-// a soft round shadow under her feet
+// a soft round shadow under her feet; it grows as she lands from the opening
 function FloorShadow() {
+  const material = useRef(null)
+  useFrame(() => {
+    if (material.current) material.current.opacity = intro.done ? 1 : intro.land
+  })
   const texture = useMemo(() => {
     const c = document.createElement('canvas')
     c.width = c.height = 128
@@ -238,7 +289,7 @@ function FloorShadow() {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}>
       <planeGeometry args={[0.5, 0.5]} />
-      <meshBasicMaterial map={texture} transparent depthWrite={false} />
+      <meshBasicMaterial ref={material} map={texture} transparent depthWrite={false} opacity={0} />
     </mesh>
   )
 }
@@ -310,11 +361,12 @@ class Optional extends Component {
   }
 }
 
-export default function Scene3D() {
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// still: the device asks for less motion (decided once, in App.jsx, together with the opening)
+export default function Scene3D({ still, onPicture }) {
   const dofRef = useRef(null)
   return (
     <Canvas dpr={[1, LIGHT ? 1.5 : 2]} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
+      <IntroClock still={still} />
       <Background />
       <RoadFog />
       <Floaters />
@@ -328,6 +380,14 @@ export default function Scene3D() {
           <Character still={still} />
         </Suspense>
       </Optional>
+      {!still && (
+        <Optional>
+          <Suspense fallback={null}>
+            <Picture onReady={onPicture} />
+          </Suspense>
+          <Petals />
+        </Optional>
+      )}
       <CameraRig still={still} dofRef={dofRef} />
       {!LIGHT && (
         <EffectComposer multisampling={0}>

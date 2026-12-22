@@ -78,10 +78,11 @@ export function Floaters() {
       m.rotation.y += dt * 0.2 * it.speed
     })
   })
+  // renderOrder: before the opening's print, which is drawn without depth (Intro.jsx)
   return (
     <group ref={group}>
       {items.map((it, i) => (
-        <mesh key={i} position={it.pos} rotation={it.rot} scale={it.scale} geometry={shapes[it.kind]} material={looks[it.look]} />
+        <mesh key={i} renderOrder={-10} position={it.pos} rotation={it.rot} scale={it.scale} geometry={shapes[it.kind]} material={looks[it.look]} />
       ))}
     </group>
   )
