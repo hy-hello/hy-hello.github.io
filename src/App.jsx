@@ -8,6 +8,10 @@ import { measure, scroll } from './scroll.js'
 // All content lives in src/data/*.json. Text that differs by language is written as
 // { "en": "...", "ko": "..." }; anything else (dates, links, tool names) is a plain value.
 const LANGS = ['en', 'ko']
+// narrow screens: the works card pane covers this share of the screen (character above it),
+// and grows up to PANE_MAX when the contact card needs more room
+const PANE_SHARE = 0.7
+const PANE_MAX = 0.78
 const STORAGE_KEY = 'lang'
 
 function initialLang() {
@@ -125,21 +129,31 @@ export default function App() {
       const wide = window.matchMedia('(min-width: 900px)').matches
       const pane = paneRef.current
       const track = trackRef.current
-      // Narrow screens: the bottom pane is as tall as the last card (contact), so that card
-      // fits in one view, but leaves at least a quarter of the screen to the character. The
-      // cards scroll up inside the pane at the same speed as the finger, so the section is
-      // one screen tall plus the part of the cards that does not fit in the pane. Wide
-      // screens keep the heights set in index.css.
+      // Narrow screens: the bottom pane takes PANE_SHARE of the screen and the character
+      // stands in the part above. The last card (contact) is stretched to fill the pane so it
+      // ends the scroll on its own; if its content is taller (short screens), the pane grows
+      // to fit it, up to PANE_MAX. The cards scroll up inside the pane at the same speed as
+      // the finger, so the section is one screen tall plus the part of the cards that does
+      // not fit in the pane. Wide screens keep the heights set in index.css.
+      const last = track ? track.lastElementChild : null
       let rise = 0
       let paneHeight = 0
-      if (!wide && pane && track) {
-        const last = track.lastElementChild
-        paneHeight = Math.round(Math.min(last ? last.offsetHeight : 0, window.innerHeight * 0.75))
-        rise = Math.max(0, track.offsetHeight - paneHeight)
+      if (!wide && pane && track && last) {
+        const vh = window.innerHeight
+        const top = last.getBoundingClientRect().top
+        const end = last.lastElementChild ? last.lastElementChild.getBoundingClientRect().bottom : top
+        const content = end - top + (parseFloat(getComputedStyle(last).paddingBottom) || 0)
+        paneHeight = Math.round(Math.min(Math.max(content, vh * PANE_SHARE), vh * PANE_MAX))
+        const lastHeight = Math.max(content, paneHeight)
+        rise = Math.max(0, track.offsetHeight - last.offsetHeight + lastHeight - paneHeight)
       }
       if (pane) {
         const h = paneHeight ? `${paneHeight}px` : ''
         if (pane.style.height !== h) pane.style.height = h
+      }
+      if (last) {
+        const h = paneHeight ? `${paneHeight}px` : ''
+        if (last.style.minHeight !== h) last.style.minHeight = h
       }
       scroll.pane = paneHeight
       const height = wide ? '' : `${Math.round(window.innerHeight + rise)}px`

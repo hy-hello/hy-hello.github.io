@@ -64,7 +64,7 @@ const KEYS = [
 ]
 const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split']
 // Narrow screens stack the works section: the card pane covers the bottom of the screen
-// (its height comes from App.jsx through scroll.pane; 58% until it is measured) and she
+// (its height comes from App.jsx through scroll.pane; 70% until it is measured) and she
 // stands in the middle of the part above, drawn about 80% as tall as that part
 const NARROW = window.matchMedia('(max-width: 899px)')
 const TAN = Math.tan((FOV / 2) * DEG)
@@ -228,7 +228,7 @@ function CameraRig({ still, dofRef }) {
   useFrame((_, dt) => {
     const { key, goal, cur } = rig
     keyAt(scroll.t, key)
-    const top = NARROW.matches ? 1 - (scroll.pane || size.height * 0.58) / size.height : 1
+    const top = NARROW.matches ? 1 - (scroll.pane || size.height * 0.7) / size.height : 1
     place(key, size.width / size.height, top, goal)
     if (rig.first || still) {
       cur.pos.copy(goal.pos)
