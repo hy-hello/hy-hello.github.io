@@ -127,6 +127,9 @@ const PORTRAIT_FAR = 2.2
 // and she stands in the middle of the strip above it, drawn about 80% as tall as that strip
 // (its height in pixels comes from App.jsx through scroll.top; 30% until it is measured)
 const NARROW = window.matchMedia('(max-width: 899px)')
+// narrow screens: from here on she is small enough in the picture for the lighter shape (on
+// wide ones the camera comes close to her)
+const SMALL_FROM = 0.5
 const TAN = Math.tan((FOV / 2) * DEG)
 
 function keyAt(t, out) {
@@ -184,12 +187,19 @@ function Character({ still }) {
   const body = useRef(null)
   const stage = useRef(null)
   useLayoutEffect(() => {
+    // the phone model has two lists of faces over the same points: all of them, and a lighter
+    // one for when she is small on the screen (CreamFar: fewer on her clothes and hair, the
+    // same on her face)
+    const far = gltf.scene.getObjectByName('CreamFar')
     gltf.scene.traverse((o) => {
-      if (o.isMesh) {
-        o.frustumCulled = false
-        throughPicture(o.material)
-      }
+      if (!o.isMesh) return
+      o.frustumCulled = false
+      if (o !== far) throughPicture(o.material) // (the lighter one has the same material)
     })
+    const show = (small) =>
+      gltf.scene.traverse((o) => {
+        if (far && o.isMesh) o.visible = (o === far) === small
+      })
     const mixer = new AnimationMixer(gltf.scene)
     const clip = (name) => gltf.animations.find((c) => c.name === name)
     const idle = clip('Idle') && mixer.clipAction(clip('Idle'))
@@ -200,7 +210,7 @@ function Character({ still }) {
       walk.play()
     }
     mixer.update(0)
-    anim.current = { mixer, idle, walk, blend: 0, atEnd: 0 }
+    anim.current = { mixer, idle, walk, show, small: null, frames: 0, blend: 0, atEnd: 0 }
     intro.hasAvatar = true
     return () => {
       intro.hasAvatar = false
@@ -213,6 +223,11 @@ function Character({ still }) {
     const a = anim.current
     if (!a) return
     const dt = Math.min(delta, 0.08)
+    // (both are drawn in the first frames, so that neither has to be sent to the graphics card
+    // in the middle of a scroll)
+    const small = NARROW.matches && scroll.t > SMALL_FROM
+    if (a.frames < 3) a.frames++
+    else if (a.small !== small) a.show((a.small = small))
     // the opening places her (introState.js); after it she stands at the middle of the scene
     if (stage.current) {
       const g = stage.current
@@ -397,11 +412,31 @@ function CameraRig({ still, dofRef }) {
   return null
 }
 
+// While the cards cover the rest of the window (scroll.over), phones draw only the strip that
+// shows: the same picture, cut off below it. That is less than a third of the pixels.
+function StripOnly() {
+  const drawn = useRef('')
+  useFrame(({ gl, camera, scene, size }) => {
+    const { width, height } = size
+    const show = scroll.over ? Math.min(height, scroll.top) : height
+    const now = `${width} ${height} ${show}`
+    if (now === drawn.current) return
+    drawn.current = now
+    gl.setViewport(0, height - show, width, show)
+    camera.setViewOffset(width, height, 0, 0, width, show)
+    // the gradient behind everything is stretched over what is drawn, so it is cut as well
+    const sky = scene.background
+    sky.repeat.y = show / height
+    sky.offset.y = 1 - show / height
+  })
+  return null
+}
+
 // still: no opening (only when there is no WebGL, see App.jsx); the camera then jumps to its place
 export default function Scene3D({ still, onPicture }) {
   const dofRef = useRef(null)
   return (
-    <Canvas dpr={[1, LIGHT ? 1.5 : 2]} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
+    <Canvas dpr={[1, LIGHT ? 1.5 : 2]} resize={{ scroll: false }} camera={{ position: [0, 0.84, 2.3], fov: FOV, near: 0.01, far: 30 }}>
       <IntroClock still={still} />
       <Background />
       <RoadFog />
@@ -425,6 +460,7 @@ export default function Scene3D({ still, onPicture }) {
         </Optional>
       )}
       <CameraRig still={still} dofRef={dofRef} />
+      {LIGHT && <StripOnly />}
       {!LIGHT && (
         <EffectComposer multisampling={0}>
           <DepthOfField ref={dofRef} worldFocusRange={0.35} bokehScale={0} />

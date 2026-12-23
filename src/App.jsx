@@ -1,10 +1,10 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, memo, useCallback, useEffect, useRef, useState } from 'react'
 import profile from '../content/profile.json'
 import labels from '../content/labels.json'
 import interests from '../content/interests.json'
 import contact from '../content/contact.json'
 import { timeline, works } from './content.js'
-import { measure, measureIntro, scroll } from './scroll.js'
+import { introAt, measure, pageAt, scroll } from './scroll.js'
 import { Optional } from './Optional.jsx'
 import PHOTO_URL from '../assets/intro/photo.webp'
 
@@ -19,25 +19,20 @@ const PANE_SHARE = 0.7
 const PANE_MAX = 0.78
 // a job is being read when its heading is this far down the pane
 const READ_AT = 0.28
-// phone browsers grow and shrink their address bar as you scroll (and bring it back when
-// you push past the end of the page); height changes smaller than this are taken as that
-// and do not re-lay the works section out
-const BAR_SLACK = 160
+// going down, the scene moves in front of the cards as soon as their pane has reached its place;
+// going up, it moves back this many pixels earlier. Both are inside the empty top of the first
+// card, so the change itself cannot be seen
+const OVERLAP = 42
 
-// the window height with the address bar open (svh) and closed (lvh); plain innerHeight
-// where the browser does not know these units
-function barHeights() {
+// the window height with the browser's address bar open (svh). Unlike innerHeight it stays the
+// same while the bar comes and goes. Browsers that do not know svh keep the first value.
+function shortestWindow() {
   const probe = document.createElement('div')
-  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none'
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:100vh;height:100svh'
   document.body.appendChild(probe)
-  const read = (unit) => {
-    probe.style.height = '0px'
-    probe.style.height = `100${unit}`
-    return probe.offsetHeight || window.innerHeight
-  }
-  const out = { small: read('svh'), large: read('lvh') }
+  const height = probe.offsetHeight || window.innerHeight
   probe.remove()
-  return out
+  return height
 }
 const STORAGE_KEY = 'lang'
 
@@ -67,18 +62,21 @@ function hasWebGL() {
   }
 }
 
-function Backdrop({ ok, still, onPicture }) {
+// (memo: nothing here depends on the text, and drawing the scene's plan again costs time)
+const Backdrop = memo(function Backdrop({ ok, still, onPicture, frame }) {
   if (!ok) return null
   return (
-    <div className="backdrop" aria-hidden="true">
-      <Optional>
-        <Suspense fallback={null}>
-          <Scene3D still={still} onPicture={onPicture} />
-        </Suspense>
-      </Optional>
+    <div className="backdrop" aria-hidden="true" ref={frame}>
+      <div className="backdrop-stage">
+        <Optional>
+          <Suspense fallback={null}>
+            <Scene3D still={still} onPicture={onPicture} />
+          </Suspense>
+        </Optional>
+      </div>
     </div>
   )
-}
+})
 
 // a value in the page's language
 const say = (value, lang) => (value && typeof value === 'object' ? value[lang] ?? value.en : value)
@@ -133,13 +131,16 @@ export default function App() {
   const opening = webgl
   // the photo is on the page at once, and handed to the 3D scene when that is ready
   const [pictureReady, setPictureReady] = useState(false)
+  const showPicture = useCallback(() => setPictureReady(true), [])
   const introRef = useRef(null)
   const heroRef = useRef(null)
   const resumeRef = useRef(null)
   const worksRef = useRef(null)
   const trackRef = useRef(null)
   const paneRef = useRef(null)
-  const [progress, setProgress] = useState(0)
+  const frameRef = useRef(null) // the box around the 3D scene
+  const barRef = useRef(null)
+  const keepRef = useRef(null)
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 899px)').matches)
   // narrow screens: which part of the card pane is at its top (the title above shows it)
   const [paneTopic, setPaneTopic] = useState('experience')
@@ -166,153 +167,159 @@ export default function App() {
 
   useReveal(narrow)
 
-  // Scroll drives two things: the camera (through scroll.t) and the work cards (sideways on
-  // wide screens, upward inside the bottom pane on narrow ones).
+  // Scroll drives the camera (through scroll.t) and, on wide screens, the work cards, which
+  // move sideways. On narrow screens the cards are ordinary page content that the browser
+  // scrolls by itself: they stay smooth however busy the 3D scene is. (Moved from here, they
+  // stuttered on phones with every late frame.)
+  //
+  // layout() measures the page; it runs when a size changes, not while the page scrolls.
+  // move() follows the scroll with those numbers.
   useEffect(() => {
     let frame = 0
-    // the lowest and highest window heights seen at this width (narrow screens)
-    const view = { width: 0, low: 0, high: 0 }
-    function update() {
-      frame = 0
-      if (!introRef.current || !heroRef.current || !resumeRef.current || !worksRef.current) return
+    let stale = true
+    let page = null
+    let lastY = 0
+    // writes a style only when it changes, so a scroll step touches as little as it can
+    const written = new Map()
+    const write = (el, name, value) => {
+      if (!el) return
+      const known = written.get(el) ?? written.set(el, {}).get(el)
+      if (known[name] === value) return
+      known[name] = value
+      el.style.setProperty(name, value)
+    }
+
+    function layout() {
       const wide = window.matchMedia('(min-width: 900px)').matches
       const pane = paneRef.current
       const track = trackRef.current
-      // Narrow screens: the bottom pane takes PANE_SHARE of the screen and the character
-      // stands in the strip above. The strip keeps one height (in pixels) whatever the
-      // address bar does; when the bar folds away the pane gets the extra room. The last card
-      // (contact) is stretched to fill the pane so it ends the scroll on its own; if its
-      // content is taller (short screens), the pane grows to fit it, up to PANE_MAX. The cards
-      // scroll up inside the pane at the same speed as the finger, so the section is one
-      // screen tall plus the part of the cards that does not fit in the pane. Wide screens
-      // keep the layout set in index.css.
-      const last = track ? track.lastElementChild : null
-      let rise = 0
-      let paneHeight = 0
-      let stripTop = 0
+      const root = document.documentElement
+      const width = window.innerWidth
+      // the window was turned while the scene stood in front of the cards
+      if (scroll.over && page && page.width !== width) frameRef.current.firstElementChild.style.height = `${window.innerHeight}px`
+      page = { wide, width, strip: 0, rise: 0, paneHeight: 0, topics: [] }
       if (!wide) {
-        const vw = window.innerWidth
-        const vh = window.innerHeight
-        if (vw !== view.width || vh < view.low - BAR_SLACK || vh > view.high + BAR_SLACK) {
-          const bars = barHeights()
-          view.width = vw
-          view.low = Math.min(vh, bars.small)
-          view.high = Math.max(vh, bars.large)
-        } else {
-          view.low = Math.min(view.low, vh)
-          view.high = Math.max(view.high, vh)
-        }
-      }
-      if (!wide && pane && track && last) {
-        // sized on the shortest window, so the pane never changes size with the address bar
-        const vh = view.low
+        // the inline styles of the wide layout
+        for (const [el, name] of [[pane, 'transform'], [pane, 'visibility'], [track, 'transform']]) write(el, name, '')
+        // The bottom pane takes PANE_SHARE of the screen and the character stands in the strip
+        // above. Both are sized on the shortest window, so they keep their place when the
+        // address bar comes and goes. The last card (contact) fills the pane so it ends the
+        // scroll on its own; if its content is taller (short screens), the pane grows to fit
+        // it, up to PANE_MAX.
+        const last = track.lastElementChild
+        const vh = shortestWindow()
         const top = last.getBoundingClientRect().top
-        const end = last.lastElementChild ? last.lastElementChild.getBoundingClientRect().bottom : top
-        const content = end - top + (parseFloat(getComputedStyle(last).paddingBottom) || 0)
-        paneHeight = Math.round(Math.min(Math.max(content, vh * PANE_SHARE), vh * PANE_MAX))
-        stripTop = Math.round(vh - paneHeight)
-        const lastHeight = Math.max(content, paneHeight)
-        rise = Math.max(0, track.offsetHeight - last.offsetHeight + lastHeight - paneHeight)
+        const content = last.lastElementChild.getBoundingClientRect().bottom - top + parseFloat(getComputedStyle(last).paddingBottom)
+        page.paneHeight = Math.round(Math.min(Math.max(content, vh * PANE_SHARE), vh * PANE_MAX))
+        page.strip = Math.round(vh - page.paneHeight)
+        write(root, '--strip', `${page.strip}px`)
+        // where the last card stops; what does not fit in the pane is scrolled past first
+        const more = Math.max(0, Math.ceil(content) - page.paneHeight)
+        write(root, '--last', `${page.strip - more}px`)
+        const from = track.getBoundingClientRect().top
+        const down = (el) => el.getBoundingClientRect().top - from
+        page.rise = Array.from(track.children).slice(0, -1).reduce((sum, el) => sum + el.offsetHeight, 0) + more
+        // the parts of the pane (for its title), and the scroll shares (0-1 through the pane) at
+        // which the work, interests and contact cards reach its top: she passes a signpost at each
+        page.topics = ['work', 'interests', 'contact'].flatMap((name) => {
+          const first = track.querySelector(`[data-topic="${name}"]`)
+          return first ? [{ name, top: first === last ? page.rise - more : down(first) }] : []
+        })
+        const share = (px) => (page.rise > 0 ? Math.min(1, Math.max(0, px / page.rise)) : 1)
+        scroll.marks = page.topics.map((q) => share(q.top))
+        // the same for each job in the experience card: she reaches its signpost when its
+        // heading is a little below the top of the pane
+        scroll.jobs = Array.from(track.querySelectorAll('.wk-exp .tl-item'), (el, i) =>
+          i === 0 || page.rise <= 0 ? 0 : share(down(el) - page.paneHeight * READ_AT),
+        )
       }
-      if (pane) {
-        // the pane runs from the bottom of the strip to the bottom of the window
-        const t = stripTop ? `${stripTop}px` : ''
-        if (pane.style.top !== t) pane.style.top = t
+      scroll.top = page.strip
+      Object.assign(page, measure(introRef.current, heroRef.current, resumeRef.current, worksRef.current, page.strip, page.rise))
+    }
+
+    // Narrow screens: the pane starts below the window and scrolls up like the rest of the
+    // page. Once it is in place the cards go on scrolling, and the scene, cut to its strip,
+    // stands in front of them, so they disappear under it.
+    function layer(y) {
+      const box = frameRef.current
+      if (!box) return
+      const inPlace = !page.wide && y >= page.pane + (y < lastY ? OVERLAP : 0)
+      if (inPlace !== scroll.over) {
+        // the scene keeps its size meanwhile, whatever the address bar does
+        box.firstElementChild.style.height = inPlace ? `${box.getBoundingClientRect().height}px` : ''
+        box.classList.toggle('over', inPlace)
+        scroll.over = inPlace
       }
-      if (last) {
-        const h = paneHeight ? `${paneHeight}px` : ''
-        if (last.style.minHeight !== h) last.style.minHeight = h
-      }
-      scroll.top = stripTop
-      // sized on the tallest window, so the last card can always be reached; with the address
-      // bar showing, the last few pixels of scroll just hold the end
-      const height = wide ? '' : `${Math.round(view.high + rise)}px`
-      if (worksRef.current.style.height !== height) worksRef.current.style.height = height
-      scroll.p = measureIntro(introRef.current, heroRef.current)
+    }
+
+    function move() {
+      frame = 0
+      if (!introRef.current || !heroRef.current || !resumeRef.current || !worksRef.current) return
+      const y = window.scrollY
+      if (stale) layout()
+      stale = false
+      const hero = heroRef.current
+      layer(y)
+      lastY = y
+      scroll.p = introAt(page, y)
+      scroll.t = pageAt(page, y)
       // the first screen's text comes in as she lands
       const said = Math.min(1, Math.max(0, (scroll.p - 0.86) / 0.12))
-      heroRef.current.style.setProperty('--said', said.toFixed(3))
-      heroRef.current.classList.toggle('unsaid', said === 0)
+      write(hero, '--said', said.toFixed(3))
+      hero.classList.toggle('unsaid', said === 0)
       // if the 3D print never arrives, the plain photo still makes way for her
-      heroRef.current.style.setProperty('--photo', (1 - Math.min(1, Math.max(0, (scroll.p - 0.55) / 0.15))).toFixed(3))
-      scroll.t = measure(introRef.current, heroRef.current, resumeRef.current, worksRef.current)
-      if (!wide && rise > 0) {
-        // the cards follow the finger 1:1 whatever the window height is, and the end stays
-        // the end when the address bar comes and goes
-        const into = window.scrollY - (worksRef.current.getBoundingClientRect().top + window.scrollY)
-        if (into >= 0) scroll.t = 3 + Math.min(1, into / rise)
-      }
+      write(hero, '--photo', (1 - Math.min(1, Math.max(0, (scroll.p - 0.55) / 0.15))).toFixed(3))
+      // once the camera has finished at her feet, the card pane arrives (from the right on
+      // wide screens, from the bottom on narrow ones) and its title fades in
+      const e = Math.min(1, Math.max(0, scroll.t - 2))
+      write(worksRef.current.querySelector('.works-title'), 'opacity', String(Math.min(1, Math.max(0, (e - 0.5) / 0.5))))
       const w = Math.min(1, Math.max(0, scroll.t - 3))
-      setProgress(w)
-      if (!wide && track && paneHeight) {
-        // narrow screens: the title names the part whose first card has reached the top half
-        // of the pane (worked out from the scroll, so it is right even after a jump).
-        // scroll.marks are the scroll shares (0-1 through the pane) at which the work,
-        // interests and contact cards reach its top: she passes a signpost at each.
-        let topic = 'experience'
-        const marks = []
-        for (const name of ['work', 'interests', 'contact']) {
-          const first = track.querySelector(`[data-topic="${name}"]`)
-          if (!first) continue
-          if (first.offsetTop - w * rise < paneHeight / 2) topic = name
-          marks.push(rise > 0 ? Math.min(1, first.offsetTop / rise) : 1)
-        }
-        scroll.marks = marks
-        // scroll.jobs is the same for each job in the experience card: she reaches its
-        // signpost when its heading is a little below the top of the pane
-        const from = track.getBoundingClientRect().top
-        scroll.jobs = Array.from(track.querySelectorAll('.wk-exp .tl-item'), (el, i) =>
-          i === 0 || rise <= 0 ? 0 : Math.min(1, Math.max(0, (el.getBoundingClientRect().top - from - paneHeight * READ_AT) / rise)),
-        )
-        setPaneTopic(topic)
+      if (!page.wide) {
+        // the title names the part whose first card has reached the top half of the pane
+        const read = page.topics.filter((q) => q.top - w * page.rise < page.paneHeight / 2)
+        setPaneTopic(read.at(-1)?.name ?? 'experience')
+        return
       }
-      // once the camera has finished at her feet, the card pane slides in (from the right on
-      // wide screens, from the bottom on narrow ones) and the "Works" title fades in
-      const title = worksRef.current.querySelector('.works-title')
-      if (pane && title) {
-        const e = Math.min(1, Math.max(0, scroll.t - 2))
-        const slide = e * e * (3 - 2 * e)
-        const fade = Math.min(1, Math.max(0, (e - 0.5) / 0.5))
-        const off = `${(1 - slide) * 100}%`
-        pane.style.transform = wide ? `translate3d(${off}, 0, 0)` : `translate3d(0, ${off}, 0)`
-        pane.style.visibility = e === 0 ? 'hidden' : 'visible'
-        title.style.opacity = String(fade)
+      const slide = e * e * (3 - 2 * e)
+      write(paneRef.current, 'transform', `translate3d(${(1 - slide) * 100}%, 0, 0)`)
+      write(paneRef.current, 'visibility', e === 0 ? 'hidden' : 'visible')
+      write(barRef.current, 'transform', `scaleX(${Math.max(0.2, w)})`)
+      write(keepRef.current, 'opacity', w > 0.95 ? '0' : '1')
+      // Wide screens: the cards live in the right pane, one card fills it at a time. Each
+      // card holds still for a while, then the next one slides in, so a card is never
+      // left half-shown. The character in the left pane is never covered.
+      const track = trackRef.current
+      const n = track.children.length
+      let index = 0
+      if (n > 1) {
+        const p = w * (n - 1)
+        const i = Math.min(n - 2, Math.floor(p))
+        const f = Math.min(1, Math.max(0, (p - i - 0.3) / 0.4))
+        index = i + f * f * (3 - 2 * f)
       }
-      if (track && !wide) {
-        track.style.transform = `translate3d(0, ${-w * rise}px, 0)`
-      } else if (track) {
-        // Wide screens: the cards live in the right pane, one card fills it at a time. Each
-        // card holds still for a while, then the next one slides in, so a card is never
-        // left half-shown. The character in the left pane is never covered.
-        const n = track.children.length
-        let index = 0
-        if (n > 1) {
-          const p = w * (n - 1)
-          const i = Math.min(n - 2, Math.floor(p))
-          const f = Math.min(1, Math.max(0, (p - i - 0.3) / 0.4))
-          index = i + f * f * (3 - 2 * f)
-        }
-        track.style.transform = `translate3d(${-index * 100}%, 0, 0)`
-        const shown = track.children[Math.round(index)]
-        setPaneTopic(shown?.dataset.topic ?? 'work')
-      }
+      write(track, 'transform', `translate3d(${-index * 100}%, 0, 0)`)
+      setPaneTopic(track.children[Math.round(index)]?.dataset.topic ?? 'work')
     }
-    function onScroll() {
-      if (!frame) frame = requestAnimationFrame(update)
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(move)
     }
-    update()
+    const onSize = () => {
+      stale = true
+      onScroll()
+    }
+    move()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
-    // the cards change height with the language and once the fonts load
-    const watch = new ResizeObserver(onScroll)
-    if (trackRef.current) watch.observe(trackRef.current)
+    window.addEventListener('resize', onSize)
+    // the text changes height with the language and once the fonts load
+    const watch = new ResizeObserver(onSize)
+    for (const el of [resumeRef.current, trackRef.current]) watch.observe(el)
     return () => {
       watch.disconnect()
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('resize', onSize)
       if (frame) cancelAnimationFrame(frame)
     }
-  }, [])
+  }, [narrow])
 
   // the experience list: on the page next to her (wide screens) or as the first card in
   // the card pane (narrow screens)
@@ -382,7 +389,7 @@ export default function App() {
 
   return (
     <>
-      <Backdrop ok={webgl} still={!opening} onPicture={() => setPictureReady(true)} />
+      <Backdrop ok={webgl} still={!opening} onPicture={showPicture} frame={frameRef} />
       <div className="grain" aria-hidden="true" />
 
       <div className="topbar">
@@ -557,9 +564,9 @@ export default function App() {
                 ))}
               </div>
               <div className="works-progress" aria-hidden="true">
-                <span style={{ transform: `scaleX(${Math.max(0.2, progress)})` }} />
+                <span ref={barRef} />
               </div>
-              <span className="works-keep" aria-hidden="true" style={{ opacity: progress > 0.95 ? 0 : 1 }}>
+              <span className="works-keep" aria-hidden="true" ref={keepRef}>
                 {t(labels.keepScrolling)}
               </span>
             </div>

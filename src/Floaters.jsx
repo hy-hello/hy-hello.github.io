@@ -80,7 +80,9 @@ export function Floaters() {
       const it = items[i]
       m.position.y = it.pos[1] + Math.sin(s * it.speed + it.phase) * 0.06
       const front = (it.pos[0] * camera.position.x + it.pos[2] * camera.position.z) / (far * Math.hypot(it.pos[0], it.pos[2]))
-      m.scale.setScalar(it.scale * (1 - road * Math.min(1, Math.max(0, (front - 0.2) / 0.4))) + 1e-4)
+      const size = 1 - road * Math.min(1, Math.max(0, (front - 0.2) / 0.4))
+      m.visible = size > 0
+      m.scale.setScalar(it.scale * size + 1e-4)
       m.rotation.x += dt * 0.15 * it.speed
       m.rotation.y += dt * 0.2 * it.speed
     })

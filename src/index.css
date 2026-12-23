@@ -41,6 +41,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outlin
 /* ---------- fixed layers ---------- */
 
 .backdrop { position: fixed; inset: 0; z-index: 0; }
+.backdrop-stage { position: absolute; inset: 0; }
 .backdrop canvas { display: block; }
 
 /* film grain over everything, like the reference */
@@ -476,14 +477,55 @@ main { position: relative; z-index: 1; }
   /* no rubber-band bounce past the end of the page: the panes are pinned to the window */
   html, body { overscroll-behavior-y: none; }
 
-  /* phones: like the side-by-side split on wide screens, but stacked. The card pane rises
-     from the bottom; App.jsx sets where it starts (a fixed strip above it for her, see
-     Scene3D.jsx) and scrolls the cards up inside it. */
-  .works-title { top: 20px; left: 24px; font-size: 28px; }
-  .works-pane { top: 30%; left: 0; width: auto; transform: translate3d(0, 100%, 0); }
-  .works-track { display: block; height: auto; }
-  .wk-card { height: auto; padding: 30px 28px 32px; border-left: 0; border-top: 1px solid var(--cream-line); }
-  .wk-card:first-child { border-top: 0; }
+  /* phones: like the side-by-side split on wide screens, but stacked: a strip for her on top
+     (its height, --strip, comes from App.jsx) and the card pane below it. The cards are plain
+     page content, so the browser scrolls them by itself, smoothly, however busy the 3D scene
+     is. The dark of the pane stops at the strip; from then on the scene, cut to the strip,
+     stands in front of the cards (.over, set in App.jsx) and they disappear under it. */
+  main { z-index: auto; } /* the scene goes between the cards and their title */
+  /* The grain lies on the scene only. On that light picture plain see-through dots look the
+     same as "multiply", which makes a phone put the whole screen together twice in every frame. */
+  .grain { z-index: 0; mix-blend-mode: normal; }
+  .backdrop.over + .grain { bottom: auto; height: var(--strip); z-index: 2; }
+  .backdrop.over { bottom: auto; height: var(--strip); z-index: 2; overflow: hidden; pointer-events: none; }
+  .backdrop.over .backdrop-stage { bottom: auto; }
+  .works { height: auto; }
+  .works-stick { position: static; height: auto; overflow: visible; }
+  .works-title { top: 20px; left: 24px; font-size: 28px; z-index: 3; }
+  .works-pane {
+    position: relative;
+    z-index: 1;
+    width: auto;
+    overflow: visible;
+    background: none;
+    visibility: visible;
+    transform: none;
+    will-change: auto;
+  }
+  .works-pane::before {
+    content: '';
+    display: block;
+    position: sticky;
+    top: var(--strip, 30vh);
+    height: calc(100vh - var(--strip, 30vh));
+    margin-bottom: calc(var(--strip, 30vh) - 100vh);
+    height: calc(100lvh - var(--strip, 30vh));
+    margin-bottom: calc(var(--strip, 30vh) - 100lvh);
+    background: var(--ink);
+  }
+  .works-track { display: block; position: relative; height: auto; will-change: auto; }
+  .wk-card { height: auto; padding: 30px 28px 32px; border-left: 0; border-top: 1px solid var(--cream-line); background: none; }
+  /* (the empty top of the first card is where the scene moves in front: OVERLAP in App.jsx) */
+  .wk-card:first-child { padding-top: 46px; border-top: 0; }
+  /* the contact card stops at the strip and fills the pane. The room after it is for the
+     browser's address bar: with the bar open, the last few pixels of scroll just hold the end */
+  .wk-card:last-child {
+    position: sticky;
+    top: var(--last, 30vh);
+    min-height: calc(100vh - var(--strip, 30vh));
+    min-height: calc(100svh - var(--strip, 30vh));
+  }
+  .works-track::after { content: ''; display: block; height: calc(100lvh - 100svh); }
   .wk-title { font-size: 28px; }
   .wk-lines { margin-top: 24px; }
   .wk-lines li { flex-direction: column; gap: 6px; padding: 14px 0; }

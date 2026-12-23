@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CanvasTexture, DoubleSide, Float32BufferAttribute, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
+import { CanvasTexture, DoubleSide, Float32BufferAttribute, MeshBasicMaterial, MeshLambertMaterial, SRGBColorSpace } from 'three'
 import { scroll } from './scroll.js'
-import { clamp, random, shadeTexture, spring, useKit } from './kit.js'
+import { clamp, random, spring, useKit } from './kit.js'
 import { SIGNS } from './trail.js'
 
 // The signposts along her path (narrow screens): a big one for each part of the page, with its
@@ -259,11 +259,9 @@ export function Signs({ spots }) {
     () => ({
       timber: new MeshLambertMaterial({ vertexColors: true }),
       foot: new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }),
-      shade: new MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, toneMapped: false }),
     }),
     [],
   )
-  const flat = useMemo(() => new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), [])
   // everything made here is freed again; the kit's own shapes and pictures stay loaded
   useEffect(
     () => () => {
@@ -275,14 +273,7 @@ export function Signs({ spots }) {
     },
     [boards],
   )
-  useEffect(
-    () => () => {
-      looks.shade.map.dispose()
-      Object.values(looks).forEach((m) => m.dispose())
-    },
-    [looks],
-  )
-  useEffect(() => () => flat.dispose(), [flat])
+  useEffect(() => () => Object.values(looks).forEach((m) => m.dispose()), [looks])
 
   useFrame(() => {
     write(boards, parts.current, shapes.stake_board, drawn)
@@ -301,7 +292,6 @@ export function Signs({ spots }) {
         const kind = s.big ? 'sign' : 'stake'
         return (
           <group key={i} ref={part(i, 'root')} position={[spots[i].x, 0, spots[i].z]} rotation={[0, spots[i].turn, 0]}>
-            <mesh geometry={flat} material={looks.shade} scale={s.big ? 0.26 : 0.2} position={[0, 0.0015, 0]} renderOrder={-4} />
             <mesh ref={part(i, 'post')} geometry={shapes[`${kind}_post`]} material={looks.timber} />
             <mesh geometry={shapes[`${kind}_foot`]} material={looks.foot} />
             {/* the small boards were nailed on by hand, none quite level */}
