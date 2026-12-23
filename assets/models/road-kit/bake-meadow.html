@@ -1,0 +1,104 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>bake-meadow</title>
+<!-- Draws the plants of plants.glb, lit like the page (Scene3D.jsx), into the one picture the
+     meadow is made of: meadow.webp. Run `npm run dev`, open
+     /assets/models/road-kit/bake-meadow.html in Chrome and press the button (see README.md).
+     Not part of the site. -->
+<body style="margin: 24px; font: 14px sans-serif; background: #d8e3a8">
+<button id="save">meadow.webp 저장</button>
+<p></p>
+<script type="module">
+  import {
+    ACESFilmicToneMapping, Color, DirectionalLight, DoubleSide, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial,
+    NoToneMapping, OrthographicCamera, Scene, ShaderChunk, WebGLRenderer,
+  } from 'three'
+  import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+  import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+
+  // the sheet: 4 by 4 tiles. A plant is 1 tall; a tile shows SPAN of it, its foot in the middle
+  // of the lower edge (src/Meadow.jsx has the same SPAN and the same order)
+  const TILE = 256
+  const SPAN = 1.2
+  const FINE = 4 // drawn this much larger first, for smooth edges
+  // most flowers look toward the camera
+  const tiles = [
+    ...[3.4, 2.6, 4.2, 4.9].map((turn) => ['daffodil_yellow', turn]),
+    ...[3.7, 2.9, 4.5, 2.2].map((turn) => ['daffodil_pale', turn]),
+    ...[['#ffffff', 3.4], ['#ffcfe0', 2.9], ['#ff9fc3', 3.8], ['#e2d2ff', 5.1]].map(([color, turn]) => ['wildflower', turn, color]),
+    ...[0, 0.9, 2.1, 4].map((turn) => ['grass', turn]),
+  ]
+
+  const { scene: kit } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('./plants.glb', import.meta.url).href)
+  const size = TILE * FINE
+  const gl = new WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true })
+  gl.setSize(size, size, false)
+  const scene = new Scene()
+  scene.add(new HemisphereLight('#ffffff', '#f6e2d0', 1.4))
+  for (const [x, y, z, power, color] of [[1.2, 2.2, 2, 2.2, '#ffffff'], [-1.5, 1.2, -1, 0.8, '#f9cddb']]) {
+    const sun = new DirectionalLight(color, power)
+    sun.position.set(x, y, z)
+    scene.add(sun)
+  }
+  // seen from where the camera mostly is: on her right, a little above the flowers
+  const camera = new OrthographicCamera(-SPAN / 2, SPAN / 2, SPAN, 0, -5, 5)
+  const [az, up] = [-1.1, 0.14]
+  camera.position.set(Math.sin(az) * Math.cos(up), Math.sin(up), Math.cos(az) * Math.cos(up))
+  camera.lookAt(0, 0, 0)
+
+  // petals are lit by the direction set in the model whichever side shows; a flower's color is
+  // for its white petals only
+  function look(name, color) {
+    if (name === 'grass') return new MeshBasicMaterial({ vertexColors: true, side: DoubleSide })
+    const m = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide })
+    const tint = new Color(color ?? '#ffffff').multiplyScalar(color ? 1.25 : 1)
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uTint = { value: tint }
+      shader.vertexShader = `uniform vec3 uTint;\n${shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>\n vColor.rgb *= mix(vec3(1.0), uTint, step(0.6, color.b));`)}`
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <normal_fragment_begin>',
+        ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'),
+      )
+    }
+    return m
+  }
+
+  // one tile: drawn large, then averaged down
+  function draw([name, turn, color]) {
+    const plant = new Mesh(kit.getObjectByName(name).geometry, look(name, color))
+    plant.rotation.y = turn
+    scene.add(plant)
+    gl.toneMapping = name === 'grass' ? NoToneMapping : ACESFilmicToneMapping
+    gl.render(scene, camera)
+    scene.remove(plant)
+    const c = gl.getContext()
+    const raw = new Uint8Array(size * size * 4)
+    c.readPixels(0, 0, size, size, c.RGBA, c.UNSIGNED_BYTE, raw)
+    const out = new Float32Array(TILE * TILE * 4)
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const from = ((size - 1 - y) * size + x) * 4
+        const to = (Math.floor(y / FINE) * TILE + Math.floor(x / FINE)) * 4
+        const a = raw[from + 3] / 255
+        for (let k = 0; k < 3; k++) out[to + k] += raw[from + k] * a
+        out[to + 3] += a
+      }
+    }
+    for (let i = 0; i < out.length; i += 4) {
+      const a = out[i + 3]
+      if (a > 0) for (let k = 0; k < 3; k++) out[i + k] /= a
+      out[i + 3] = a / FINE ** 2
+    }
+    return new ImageData(Uint8ClampedArray.from(out, (v, i) => (i % 4 === 3 ? v * 255 : v)), TILE, TILE)
+  }
+
+  const sheet = document.createElement('canvas')
+  sheet.width = sheet.height = TILE * 4
+  sheet.style.width = '768px'
+  const g = sheet.getContext('2d')
+  tiles.forEach((t, i) => g.putImageData(draw(t), (i % 4) * TILE, Math.floor(i / 4) * TILE))
+  document.querySelector('p').append(sheet)
+  document.querySelector('#save').onclick = () =>
+    sheet.toBlob((blob) => Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'meadow.webp' }).click(), 'image/webp', 0.92)
+  document.title = 'ready'
+</script>

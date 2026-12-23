@@ -1,25 +1,30 @@
 import { useMemo } from 'react'
 import { useLoader } from '@react-three/fiber'
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { CanvasTexture, SRGBColorSpace, TextureLoader } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import KIT_URL from '../assets/models/road-kit/road-kit.glb?url'
+import MEADOW_URL from '../assets/models/road-kit/meadow.webp'
 
-// The pieces along her path (assets/models/road-kit): their shapes by name, and the two
+// The pieces along her path (assets/models/road-kit): their shapes by name, and the
 // pictures they come with. Loaded once, on narrow screens only.
 export function useKit() {
   const kit = useLoader(GLTFLoader, KIT_URL, (loader) => loader.setMeshoptDecoder(MeshoptDecoder))
+  const sheet = useLoader(TextureLoader, MEADOW_URL)
   return useMemo(() => {
     const shapes = {}
-    const maps = {}
+    // the plants of the meadow. The picture holds the finished colors of the screen, so it is
+    // not marked as sRGB: no light and no color change is added to it (Meadow.jsx)
+    const maps = { meadow: Object.assign(sheet.clone(), { flipY: false, premultiplyAlpha: true, anisotropy: 2, needsUpdate: true }) }
     kit.scene.traverse((o) => {
       if (!o.isMesh) return
       shapes[o.name] = o.geometry
       if (o.name === 'birchA_bark') maps.bark = o.material.map
       if (o.name === 'birchA_leaf') maps.leaf = o.material.map
+      if (o.name === 'tower') maps.tower = o.material.map
     })
     return { shapes, maps }
-  }, [kit])
+  }, [kit, sheet])
 }
 
 // a soft patch of shade, darkest where the thing touches the ground
