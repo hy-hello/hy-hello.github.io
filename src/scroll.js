@@ -7,7 +7,13 @@
 //   3 → 4  through the works section (cards slide sideways on wide screens)
 // `top` is the height (CSS pixels) of the strip above the card pane on narrow screens, so
 // the scene can put her in the middle of it; 0 on wide screens.
-export const scroll = { t: 0, p: 0, top: 0 }
+//
+// For her walk on narrow screens:
+//   signs        the words on the signposts, in the order she passes them
+//   jobs, marks  the shares of the scroll through the pane (0-1) at which each job, and the
+//                work, interests and contact cards, are being read (null: not measured yet)
+//   pace         how fast the path moves under her, in scene units a second (Road.jsx)
+export const scroll = { t: 0, p: 0, top: 0, signs: null, jobs: null, marks: null, pace: 0 }
 
 function clamp01(x) {
   return Math.min(1, Math.max(0, x))

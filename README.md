@@ -18,6 +18,7 @@
 - 항목을 더할 때는 같은 폴더의 파일 하나를 복사해 `2026-08-ivi.json`처럼 `시작연월-이름` 형식으로 이름을 짓고 내용을 고칩니다. 지울 때는 파일을 지웁니다.
 - 시작일(`start`)이 늦은 항목이 위에 나옵니다. 진행 중이면 `end`, 링크가 없으면 `link`에 `null`을 넣습니다.
 - 경력의 세부 내용은 `points`에 한 줄씩 넣습니다. 불릿 없이 맨 앞에 둘 소개 한 줄은 `intro`에 넣습니다. 소제목 아래에 묶으려면 그 줄에 `items`를 더해 세부 줄을 넣습니다.
+- 휴대폰에서는 경력마다 길가에 표지판이 하나씩 섭니다. `org`의 이름이 줄이지 않고 그대로 들어가고, 판 크기는 이름 길이에 맞춰 정해집니다. 경력 파일을 더하거나 지우면 표지판과 길 길이도 함께 바뀝니다.
 - `main`에 합치면 몇 분 뒤 사이트에 반영됩니다. 내 컴퓨터에서 먼저 보려면 `npm ci` 후 `npm run dev`를 실행합니다.
 
 ## 캐릭터
@@ -26,11 +27,17 @@
 - 휴대폰·태블릿은 이미지를 줄이고 압축한 `assets/models/cream-mobile.glb`를 씁니다. 모델을 바꾸면 이 파일도 다시 만듭니다.
 - 폴더의 `index.html`, `Cream-C1.mjs`, 미리보기 그림과 영상은 원본 보관용이며 사이트에는 쓰지 않습니다.
 
+## 휴대폰 산책로
+
+- 휴대폰에서 캐릭터가 걷는 길의 나무·꽃·돌탑은 [`assets/models/road-kit/`](assets/models/road-kit)에 있습니다. 출처와 고치는 방법도 그 폴더에 적었습니다. 넓은 화면은 이 파일을 불러오지 않습니다.
+- 나무와 꽃의 수는 [`src/Grove.jsx`](src/Grove.jsx) 위쪽 숫자로, 제자리걸음과 가장 빠른 걸음의 속도는 [`src/Scene3D.jsx`](src/Scene3D.jsx)의 `CADENCE`로 맞춥니다.
+- 휴대폰에서 캐릭터는 정해진 길 하나를 걷습니다. 스크롤을 내리면 앞으로, 올리면 되감기처럼 뒤로 걷고, 멈추면 제자리걸음을 합니다. 표지판 자리와 간격은 [`src/trail.js`](src/trail.js)에서, 표지판의 크기와 글씨는 [`src/Signs.jsx`](src/Signs.jsx)에서 고칩니다.
+
 ## 첫 장면
 
 - 처음 스크롤하는 동안 사진이 캐릭터 그림으로 바뀌고, 3D 캐릭터가 액자 밖으로 튀어나옵니다. 순서와 속도는 [`src/introState.js`](src/introState.js) 위쪽 숫자로, 스크롤 길이는 [`src/index.css`](src/index.css)의 `.opening` 높이로 고칩니다.
 - 그림 파일은 [`assets/intro/`](assets/intro)에 있습니다. `photo.webp`(사진), `toon.webp`(캐릭터 그림), `toon-back.webp`(인물을 뺀 배경), `toon-mask.webp`(인물 영역), `morph.json`(사진과 그림의 눈·코·입 위치를 잇는 표)입니다. 사진이나 그림을 바꾸면 다섯 파일을 함께 다시 만들어야 합니다.
-- 휴대폰에서는 이어서 사진 속 숲길을 걷습니다. 구간마다 카메라 위치는 [`src/Scene3D.jsx`](src/Scene3D.jsx)의 `narrowKeys`, 길과 이정표는 [`src/Road.jsx`](src/Road.jsx), 자작나무·수선화·돌탑은 [`src/Grove.jsx`](src/Grove.jsx)에서 고칩니다.
+- 휴대폰에서는 이어서 사진 속 숲길을 걷습니다. 구간마다 카메라 위치는 [`src/Scene3D.jsx`](src/Scene3D.jsx)의 `narrowKeys`, 카메라 방향과 표지판 자리는 [`src/trail.js`](src/trail.js), 길은 [`src/Road.jsx`](src/Road.jsx), 자작나무·수선화·돌탑은 [`src/Grove.jsx`](src/Grove.jsx)에서 고칩니다.
 - WebGL이 없으면 이 장면을 건너뜁니다. 기기에서 '동작 줄이기'를 켜도 이 장면과 카메라 움직임은 모두 그대로 나옵니다.
 
 ## 글꼴과 참고
