@@ -4,12 +4,13 @@
 
 | 이름 | 내용 | 출처 |
 |---|---|---|
-| `birchA`~`birchD` (`_bark`, `_leaf`) | 자작나무 4종 | Quaternius [Textured LowPoly Trees](https://quaternius.itch.io/textured-lowpoly-trees)의 Birch 1, 2, 7, 10 (CC0). 줄기를 가늘게, 색을 연하게, 잎 음영을 부드럽게 고침 |
-| `daffodil_yellow`, `daffodil_pale` | 수선화 2종 | 직접 제작 |
+| `birchA`~`birchD` (`_bark`, `_leaf`) | 곧은 자작나무 4종 | 줄기와 가지는 직접 제작. 잎 뭉치와 껍질·잎 그림은 Quaternius [Textured LowPoly Trees](https://quaternius.itch.io/textured-lowpoly-trees)의 Birch(CC0)를 연한 색으로 고침 |
+| `daffodil_yellow`, `daffodil_pale` | 수선화 2종. `_far`는 멀리 심는 가벼운 모양 | 직접 제작 |
+| `wildflower` | 작은 들꽃 다발. 흰 꽃잎 색은 사이트가 정함 | 직접 제작 |
 | `grass`, `pebble` | 풀, 잔돌 | 직접 제작 |
-| `sign_*` | 큰 이정표: 기둥, 밑동, 판 (구역 4개) | 직접 제작 |
-| `stake_*` | 작은 표지판: 기둥, 밑동, 판 (경력마다 하나) | 직접 제작 |
-| `tower` | 돌탑 | 직접 제작 (첫 장면 사진의 돌탑) |
+| `sign_*` | 큰 이정표: 갈색 각목 기둥, 밑동의 돌과 풀, 판 (구역 4개) | 직접 제작 |
+| `stake_*` | 작은 표지판: 갈색 각목 기둥, 밑동의 돌과 풀, 판 (경력마다 하나) | 직접 제작 |
+| `tower` | 돌탑. 돌끼리 맞물려 있고, 바깥에서 보이지 않는 면은 지움 | 직접 제작 (첫 장면 사진의 돌탑) |
 
 ## 고치기
 

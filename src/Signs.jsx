@@ -5,8 +5,9 @@ import { scroll } from './scroll.js'
 import { clamp, random, shadeTexture, spring, useKit } from './kit.js'
 import { SIGNS } from './trail.js'
 
-// The log signposts along her path (narrow screens): a big one for each part of the page,
-// with its number, and a small one for each job, with its full name and years. The shapes
+// The signposts along her path (narrow screens): a big one for each part of the page, with its
+// number, and a small one for each job, with its full name and years. Their posts are brown
+// timber, like those of real trails, to stand apart from the white birches behind. The shapes
 // come from the road kit; the wood, paint and lettering of each board are drawn here, because
 // the words change with the language. A job's board is as large as its name needs.
 //
@@ -249,18 +250,18 @@ function write(boards, parts, kit, drawn) {
 
 // spots: where each one stands, and which way it is turned (Road.jsx)
 export function Signs({ spots }) {
-  const { shapes, maps } = useKit()
+  const { shapes } = useKit()
   const root = useRef(null)
   const parts = useRef([])
   const drawn = useRef(null)
   const boards = useMemo(() => makeBoards(), [])
   const looks = useMemo(
     () => ({
-      bark: new MeshLambertMaterial({ map: maps.bark, side: DoubleSide, emissive: '#fff4e2', emissiveIntensity: 0.14 }),
+      timber: new MeshLambertMaterial({ vertexColors: true }),
       foot: new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }),
       shade: new MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, toneMapped: false }),
     }),
-    [maps],
+    [],
   )
   const flat = useMemo(() => new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), [])
   // everything made here is freed again; the kit's own shapes and pictures stay loaded
@@ -301,7 +302,7 @@ export function Signs({ spots }) {
         return (
           <group key={i} ref={part(i, 'root')} position={[spots[i].x, 0, spots[i].z]} rotation={[0, spots[i].turn, 0]}>
             <mesh geometry={flat} material={looks.shade} scale={s.big ? 0.26 : 0.2} position={[0, 0.0015, 0]} renderOrder={-4} />
-            <mesh ref={part(i, 'post')} geometry={shapes[`${kind}_post`]} material={looks.bark} />
+            <mesh ref={part(i, 'post')} geometry={shapes[`${kind}_post`]} material={looks.timber} />
             <mesh geometry={shapes[`${kind}_foot`]} material={looks.foot} />
             {/* the small boards were nailed on by hand, none quite level */}
             <mesh
