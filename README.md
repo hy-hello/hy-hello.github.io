@@ -26,6 +26,11 @@
 - 휴대폰·태블릿은 이미지를 줄이고 압축한 `assets/models/cream-mobile.glb`를 씁니다. 모델을 바꾸면 이 파일도 다시 만듭니다.
 - 폴더의 `index.html`, `Cream-C1.mjs`, 미리보기 그림과 영상은 원본 보관용이며 사이트에는 쓰지 않습니다.
 
+## 휴대폰 산책로
+
+- 휴대폰에서 캐릭터가 걷는 길의 나무·꽃·돌탑은 [`assets/models/road-kit/`](assets/models/road-kit)에 있습니다. 출처와 고치는 방법도 그 폴더에 적었습니다. 넓은 화면은 이 파일을 불러오지 않습니다.
+- 나무와 꽃의 수, 크기는 [`src/Grove.jsx`](src/Grove.jsx) 위쪽 숫자로, 걸음 속도는 [`src/Scene3D.jsx`](src/Scene3D.jsx)의 `STEP_SPEED`로 맞춥니다.
+
 ## 첫 장면
 
 - 처음 스크롤하는 동안 사진이 캐릭터 그림으로 바뀌고, 3D 캐릭터가 액자 밖으로 튀어나옵니다. 순서와 속도는 [`src/introState.js`](src/introState.js) 위쪽 숫자로, 스크롤 길이는 [`src/index.css`](src/index.css)의 `.opening` 높이로 고칩니다.

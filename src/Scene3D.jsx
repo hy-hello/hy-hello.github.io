@@ -1,4 +1,4 @@
-import { Component, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { EffectComposer, DepthOfField } from '@react-three/postprocessing'
 import { AnimationMixer, CanvasTexture, SRGBColorSpace, Vector3 } from 'three'
@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { scroll } from './scroll.js'
 import { Floaters } from './Floaters.jsx'
 import { Road, RoadFog } from './Road.jsx'
+import { Optional } from './Optional.jsx'
 import { IntroClock, Petals, Picture } from './Intro.jsx'
 import { intro, throughPicture } from './introState.js'
 import CREAM_URL from '../assets/models/hannah-image/Cream-C1.glb?url'
@@ -36,7 +37,12 @@ const WALK_FROM = 2.15
 const WALK_FULL = 2.6
 const END_T = 3.99
 const STOP_AFTER = 10
-const STOP_AFTER_NARROW = 2
+// narrow screens: her feet move at the speed of the road under them, so they never slide.
+// One Walk clip pushes the ground back STEP_SPEED units a second (measured on the planted
+// foot at MODEL_SCALE). A slow road gives shorter steps rather than slow motion; when the
+// page rests she stands, and scrolling back up walks her backwards
+const STEP_SPEED = 0.63
+const CADENCE = [0.8, 2.6] // slowest and fastest playback of the clip
 // the moment of the walk (seconds) she holds while jumping out of the picture: a long stride
 const STRIDE = 0.25
 // over the works section she turns to face the camera
@@ -242,8 +248,6 @@ function Character({ still }) {
       if (body.current) body.current.rotation.y *= Math.exp(-dt * 8)
       return
     }
-    // on the road she steps out when the page moves faster
-    if (a.walk) a.walk.timeScale = NARROW.matches ? 1 + Math.min(0.7, Math.abs(scroll.pace ?? 0) * 0.16) : 1
     // turn toward the camera through the works section (she faces +z when not turned)
     if (body.current) {
       // narrow screens: she keeps facing along her road; the camera comes round to her front
@@ -255,13 +259,25 @@ function Character({ still }) {
     // the end of the page, then 0 (seconds spent at the end are counted in atEnd).
     a.atEnd = scroll.t >= END_T ? a.atEnd + dt : 0
     let goal = 0
-    // narrow screens: she walks from the first bit of scroll and stops sooner at the end
+    let quick = 4
     if (NARROW.matches) {
-      if (a.walk && a.atEnd < STOP_AFTER_NARROW) goal = smooth(0.05, 0.4, scroll.t)
-    } else if (a.walk && a.atEnd < STOP_AFTER) goal = smooth(WALK_FROM, WALK_FULL, scroll.t)
+      if (a.walk) {
+        const pace = (scroll.pace ?? 0) / STEP_SPEED
+        const speed = Math.abs(pace)
+        const cadence = Math.min(CADENCE[1], Math.max(CADENCE[0], speed))
+        goal = Math.min(1, speed / cadence)
+        if (goal < 0.02) goal = 0
+        // while she comes to rest the last step plays out in the direction it was going
+        if (goal > 0) a.walk.timeScale = Math.sign(pace) * cadence
+        quick = 12
+      }
+    } else if (a.walk && a.atEnd < STOP_AFTER) {
+      a.walk.timeScale = 1
+      goal = smooth(WALK_FROM, WALK_FULL, scroll.t)
+    }
     // ease toward it so the step starts and stops softly even on a fast scroll
     const before = a.blend
-    a.blend += (goal - a.blend) * (1 - Math.exp(-dt * 4))
+    a.blend += (goal - a.blend) * (1 - Math.exp(-dt * quick))
     if (a.blend < 0.001) a.blend = 0
     if (before === 0 && a.blend > 0) a.walk.time = 0 // start from the first step
     a.walk?.setEffectiveWeight(a.blend)
@@ -383,16 +399,6 @@ function CameraRig({ still, dofRef }) {
     }
   })
   return null
-}
-
-class Optional extends Component {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  render() {
-    return this.state.failed ? null : this.props.children
-  }
 }
 
 // still: no opening (only when there is no WebGL, see App.jsx); the camera then jumps to its place

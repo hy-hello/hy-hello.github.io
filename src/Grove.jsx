@@ -1,18 +1,27 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { CanvasTexture, Color, CylinderGeometry, DodecahedronGeometry, IcosahedronGeometry, Object3D, SRGBColorSpace, SphereGeometry, Vector3 } from 'three'
+import { useFrame, useLoader, useThree } from '@react-three/fiber'
+import { CanvasTexture, DoubleSide, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, ShaderChunk, SRGBColorSpace, Vector3 } from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { scroll } from './scroll.js'
+import KIT_URL from '../assets/models/road-kit/road-kit.glb?url'
 
-// Narrow screens: what stands along her road is what stood in her photo (see Intro.jsx):
+// Narrow screens: what stands along her path is what stood in her photo (see Intro.jsx):
 // birches, daffodils and the stone tower, in the page's pale colors. Near things slide past
-// faster than far ones, which is what makes the camera moves read. Everything here is drawn
-// in six instanced calls, to stay light on phones.
+// faster than far ones, which is what makes the camera moves read. The pieces come from
+// assets/models/road-kit (see its README) and are drawn as instances, to stay light on
+// phones. Plants in the kit are 1 tall and stand on y = 0.
 //
-// place(s, side, out) gives the point at distance s along the road, `side` to her left.
+// place(s, side, out) gives the point at distance s along the path, `side` to her left.
 
+const KINDS = ['A', 'B', 'C', 'D'] // the four birches
 const BIRCHES = 34
-const FLOWERS = 150
-const STONES = 15
+const CLUMPS = 34
+const PER_CLUMP = 5
+const FLOWERS = CLUMPS * PER_CLUMP
+const TUFTS = 2200
+const PEBBLES = 46
+const TOWER_TALL = 1.55
 const obj = new Object3D()
 const eye = new Vector3()
 const her = new Vector3()
@@ -24,42 +33,96 @@ function random(seed) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647
 }
 
-// white bark with dark dashes
-function barkTexture() {
+// a soft patch of shade, darkest where the thing touches the ground
+function shadeTexture() {
   const c = document.createElement('canvas')
-  c.width = 64
-  c.height = 256
+  c.width = c.height = 128
   const g = c.getContext('2d')
-  g.fillStyle = '#fbf4e6'
-  g.fillRect(0, 0, 64, 256)
-  const rnd = random(5)
-  for (let i = 0; i < 26; i++) {
-    g.fillStyle = `rgba(92, 74, 72, ${0.25 + rnd() * 0.45})`
-    g.beginPath()
-    g.ellipse(rnd() * 64, rnd() * 256, 4 + rnd() * 11, 1 + rnd() * 2.4, 0, 0, 7)
-    g.fill()
-  }
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+  grad.addColorStop(0, 'rgba(84, 96, 52, 0.55)')
+  grad.addColorStop(0.16, 'rgba(96, 110, 60, 0.32)')
+  grad.addColorStop(0.6, 'rgba(110, 126, 70, 0.13)')
+  grad.addColorStop(1, 'rgba(110, 126, 70, 0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 128, 128)
   const tex = new CanvasTexture(c)
   tex.colorSpace = SRGBColorSpace
   return tex
 }
 
+// shared by every swaying material
+const wind = { value: 0 }
+const grass = { uGrow: { value: 0 }, uFar: { value: 20 } }
+
+// A light wind bends a plant by the square of the height, so its foot stays put. Leaves and
+// petals are lit by the direction set in the model whichever side shows, or the back of
+// every other leaf would turn dark. blades: grass also grows and thins out here, on the
+// graphics card, because there is too much of it to place again every frame.
+function sway(material, bend, blades) {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uWind: wind, uBend: { value: bend } }, blades ? grass : null)
+    shader.vertexShader =
+      `uniform float uWind;\nuniform float uBend;\n${blades ? 'uniform float uGrow;\nuniform float uFar;\n' : ''}` +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vec3 foot = instanceMatrix[3].xyz;
+        float gust = sin(uWind * 1.3 + foot.x * 1.1 + foot.z * 0.7) + 0.5 * sin(uWind * 2.9 + foot.x * 2.3);
+        transformed.x += gust * uBend * position.y * position.y;
+        ${
+          blades
+            ? `float off = distance((modelMatrix * vec4(foot, 1.0)).xz, cameraPosition.xz);
+        transformed *= uGrow * smoothstep(0.5, 1.3, off) * (1.0 - smoothstep(uFar * 0.55, uFar, off));`
+            : ''
+        }`,
+      )
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_begin>',
+      ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'),
+    )
+  }
+  material.customProgramCacheKey = () => `sway-${blades ? 'blades' : 'plant'}`
+  return material
+}
+
 export function Grove({ place, from, to, tower }) {
-  const root = useRef(null) // its children, in order: trunks, leaves, stems, petals, cups, stones
-  const bark = useMemo(() => barkTexture(), [])
-  const shapes = useMemo(
-    () => ({
-      trunk: new CylinderGeometry(0.035, 0.06, 1, 9).translate(0, 0.5, 0),
-      leaf: new IcosahedronGeometry(1, 3),
-      stem: new CylinderGeometry(0.003, 0.012, 1, 4).translate(0, 0.5, 0),
-      petal: new DodecahedronGeometry(1, 0),
-      cup: new SphereGeometry(1, 7, 5),
-      stone: new SphereGeometry(1, 14, 10),
-    }),
-    [],
+  const root = useRef(null)
+  const parts = useRef({})
+  const gl = useThree((s) => s.gl)
+  const ready = useRef(false)
+  const kit = useLoader(GLTFLoader, KIT_URL, (loader) => loader.setMeshoptDecoder(MeshoptDecoder))
+  const shapes = useMemo(() => {
+    const out = {}
+    kit.scene.traverse((o) => {
+      if (o.isMesh) out[o.name] = o.geometry
+    })
+    return out
+  }, [kit])
+  const looks = useMemo(() => {
+    const map = (name) => kit.scene.getObjectByName(name).material.map
+    const leaf = map('birchA_leaf')
+    return {
+      bark: sway(new MeshLambertMaterial({ map: map('birchA_bark'), emissive: '#fff4e2', emissiveIntensity: 0.12 }), 0.006),
+      leaf: sway(
+        new MeshLambertMaterial({ map: leaf, alphaTest: 0.5, side: DoubleSide, vertexColors: true, emissive: '#ffffff', emissiveMap: leaf, emissiveIntensity: 0.28 }),
+        0.006,
+      ),
+      flower: sway(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), 0.045),
+      // its root has the meadow's own color, so it takes no light, like the meadow
+      grass: sway(new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, toneMapped: false }), 0.09, true),
+      stone: new MeshLambertMaterial({ vertexColors: true }),
+      shade: new MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, toneMapped: false }),
+    }
+  }, [kit])
+  const flat = useMemo(() => new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), [])
+  useEffect(
+    () => () => {
+      looks.shade.map.dispose()
+      Object.values(looks).forEach((m) => m.dispose())
+    },
+    [looks],
   )
-  useEffect(() => () => bark.dispose(), [bark])
-  useEffect(() => () => Object.values(shapes).forEach((g) => g.dispose()), [shapes])
+  useEffect(() => () => flat.dispose(), [flat])
 
   const plan = useMemo(() => {
     const rnd = random(17)
@@ -74,49 +137,68 @@ export function Grove({ place, from, to, tower }) {
       const s = from + ((i + rnd() * 0.7) / BIRCHES) * (to - from)
       const right = i % 4 === 3
       return {
-        ...spot(s, right ? -5.6 - rnd() * 2 : 1.75 + rnd() * 2.9),
-        tall: 2.3 + rnd() * 1.3,
-        wide: 0.85 + rnd() * 0.6,
-        lean: (rnd() - 0.5) * 0.12,
+        ...spot(s, right ? -5.6 - rnd() * 2 : 1.85 + rnd() * 3),
+        kind: Math.floor(rnd() * 4),
+        tall: 2.7 + rnd() * 1.1,
+        wide: 0.9 + rnd() * 0.25,
+        lean: (rnd() - 0.5) * 0.1,
         turn: rnd() * 6.28,
         late: rnd(),
-        puffs: [0, 1, 2].map((k) => [(rnd() - 0.5) * 0.7, 0.66 + k * 0.17 + rnd() * 0.05, (rnd() - 0.5) * 0.7, 0.24 + rnd() * 0.17]),
       }
     })
-    // daffodils: in clumps along both edges of the road
+    // daffodils: in clumps along both edges of the path, some clumps of the pale kind
+    const clumps = Array.from({ length: CLUMPS }, (_, i) => ({
+      ...spot(from + 3 + ((i * 0.618) % 1) * (to - from - 3), (i % 2 ? 1 : -1) * (0.68 + rnd() * 0.3)),
+      late: rnd(),
+      pale: i % 3 === 2,
+    }))
     const flowers = Array.from({ length: FLOWERS }, (_, i) => {
-      const clump = Math.floor(i / 5)
-      const s = from + 5 + ((clump * 0.618) % 1) * (to - from - 5) + rnd() * 0.45
-      const side = (clump % 2 ? 1 : -1) * (0.56 + rnd() * 0.3)
-      return { ...spot(s, side), tall: 0.09 + rnd() * 0.08, lean: (rnd() - 0.5) * 0.5, turn: rnd() * 6.28, late: rnd() }
+      const c = clumps[Math.floor(i / PER_CLUMP)]
+      const a = (i % PER_CLUMP) * 2.4 + rnd()
+      const r = 0.035 + rnd() * 0.09
+      return { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, pale: c.pale, tall: 0.15 + rnd() * 0.09, lean: (rnd() - 0.5) * 0.25, turn: a + rnd() * 1.5, late: c.late }
     })
-    // the stone tower: flat rounded stones, smaller toward the top
-    const base = spot(tower.s, tower.side)
-    const stones = Array.from({ length: STONES }, (_, i) => {
-      const layer = i < 5 ? 0 : i < 9 ? 1 : i < 12 ? 2 : i - 9
-      const count = [5, 4, 3][layer] ?? 1
-      const a = (i / count) * 6.28 + layer
-      const r = count > 1 ? 0.3 - layer * 0.07 : 0
-      return { x: base.x + Math.cos(a) * r, z: base.z + Math.sin(a) * r, y: 0.1 + layer * 0.17, size: 0.24 - layer * 0.026, turn: rnd() * 6.28, tone: rnd() }
+    // grass: thick along the path, thinner away from it
+    const tufts = Array.from({ length: TUFTS }, (_, i) => {
+      const side = (i % 2 ? 1 : -1) * (0.5 + rnd() ** 2.2 * 3.4)
+      return { ...spot(from + rnd() * (to - from), side), tall: 0.07 + rnd() * 0.08, turn: rnd() * 6.28 }
     })
-    return { birches, flowers, stones }
+    const pebbles = Array.from({ length: PEBBLES }, (_, i) => ({
+      ...spot(from + rnd() * (to - from), (i % 2 ? 1 : -1) * (0.52 + rnd() * 0.16)),
+      size: 0.018 + rnd() * 0.028,
+      turn: rnd() * 6.28,
+    }))
+    // which copy of its own kind each one is
+    const kinds = [0, 0, 0, 0]
+    for (const b of birches) b.at = kinds[b.kind]++
+    const colors = { yellow: 0, pale: 0 }
+    for (const f of flowers) f.at = f.pale ? colors.pale++ : colors.yellow++
+    return { birches, clumps, flowers, tufts, pebbles, kinds, colors, base: spot(tower.s, tower.side) }
   }, [place, from, to, tower])
 
-  // colors that never change (they live on the meshes)
+  const put = (mesh, i, x, y, z, sx, sy, sz, ry = 0, rz = 0) => {
+    obj.position.set(x, y, z)
+    obj.rotation.set(0, ry, rz)
+    obj.scale.set(sx + 1e-5, sy + 1e-5, sz + 1e-5)
+    obj.updateMatrix()
+    mesh.setMatrixAt(i, obj.matrix)
+  }
+
+  // the grass is placed once
   useEffect(() => {
-    const c = new Color()
-    const [, leaves, , , , stones] = root.current.children
-    const greens = ['#e2efb4', '#eef3c0', '#d4e8b0', '#f6f2c6']
-    plan.birches.forEach((_, i) => [0, 1, 2].forEach((k) => leaves.setColorAt(i * 3 + k, c.set(greens[(i + k) % 4]))))
-    plan.stones.forEach((st, i) => stones.setColorAt(i, c.set('#a99f96').lerp(new Color('#d6c8b6'), st.tone)))
-    leaves.instanceColor.needsUpdate = true
-    stones.instanceColor.needsUpdate = true
+    const { tufts } = parts.current
+    plan.tufts.forEach((t, i) => put(tufts, i, t.x, 0, t.z, t.tall, t.tall, t.tall, t.turn))
+    tufts.instanceMatrix.needsUpdate = true
   }, [plan])
 
-  useFrame(({ camera }) => {
+  useFrame(({ clock, camera, scene }) => {
     const group = root.current
     if (!group) return
-    const [trunks, leaves, stems, petals, cups, stones] = group.children
+    // the materials get ready before she sets off, so the first scroll does not stutter
+    if (!ready.current) {
+      ready.current = true
+      gl.compile(group, camera, scene)
+    }
     // the wood comes up around her as she sets off
     const grown = (late) => {
       const f = clamp((scroll.t - 0.06 - late * 0.3) / 0.35)
@@ -124,6 +206,10 @@ export function Grove({ place, from, to, tower }) {
     }
     group.visible = scroll.t > 0.05
     if (!group.visible) return
+    wind.value = clock.elapsedTime
+    grass.uGrow.value = grown(0.2)
+    grass.uFar.value = scene.fog?.far ?? 20
+    const m = parts.current
     group.worldToLocal(eye.copy(camera.position))
     group.worldToLocal(her.set(0, 0, 0))
     const span = Math.hypot(eye.x - her.x, eye.z - her.z)
@@ -138,58 +224,56 @@ export function Grove({ place, from, to, tower }) {
       const beside = Math.abs((o.x - her.x) * uz - (o.z - her.z) * ux)
       return near * clamp((beside - 1.1) / 0.6)
     }
-    const put = (mesh, i, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => {
-      obj.position.set(x, y, z)
-      obj.rotation.set(rx, ry, rz)
-      obj.scale.set(sx + 1e-5, sy + 1e-5, sz + 1e-5)
-      obj.updateMatrix()
-      mesh.setMatrixAt(i, obj.matrix)
-    }
     plan.birches.forEach((b, i) => {
       const g = grown(b.late) * clear(b, true)
-      put(trunks, i, b.x, 0, b.z, b.wide * g, b.tall * g, b.wide * g, 0, b.turn, b.lean)
-      b.puffs.forEach(([x, y, z, r], k) =>
-        put(leaves, i * 3 + k, b.x + (x - b.lean * y * b.tall) * g, y * b.tall * g, b.z + z * g, r * 1.25 * g, r * g, r * 1.25 * g, 0, b.turn),
-      )
+      const w = b.tall * b.wide * g
+      put(m[`bark${b.kind}`], b.at, b.x, 0, b.z, w, b.tall * g, w, b.turn, b.lean)
+      put(m[`leaf${b.kind}`], b.at, b.x, 0, b.z, w, b.tall * g, w, b.turn, b.lean)
+      put(m.shades, i, b.x, 0.001, b.z, w * 0.19, 1, w * 0.19)
     })
-    plan.flowers.forEach((f, i) => {
-      const g = grown(f.late) * clear(f)
-      const tip = f.tall * g
-      put(stems, i, f.x, 0, f.z, g, tip, g, 0, f.turn, f.lean * 0.4)
-      const x = f.x - Math.sin(f.lean * 0.4) * tip * Math.cos(f.turn)
-      const z = f.z + Math.sin(f.lean * 0.4) * tip * Math.sin(f.turn)
-      put(petals, i, x, tip, z, 0.026 * g, 0.012 * g, 0.026 * g, 0.6, f.turn, 0)
-      put(cups, i, x, tip + 0.01 * g, z, 0.011 * g, 0.014 * g, 0.011 * g)
+    plan.clumps.forEach((c, i) => {
+      const r = 0.24 * grown(c.late) * clear(c)
+      put(m.shades, BIRCHES + i, c.x, 0.001, c.z, r, 1, r)
     })
-    plan.stones.forEach((st, i) => {
-      const g = grown(0.5)
-      put(stones, i, st.x, st.y * g, st.z, st.size * g, st.size * 0.46 * g, st.size * 0.82 * g, 0, st.turn)
+    plan.flowers.forEach((f) => {
+      const g = f.tall * grown(f.late) * clear(f)
+      put(f.pale ? m.pale : m.yellow, f.at, f.x, 0, f.z, g, g, g, f.turn, f.lean)
     })
-    root.current.children.forEach((m) => {
-      m.instanceMatrix.needsUpdate = true
-    })
+    const pile = grown(0.5)
+    plan.pebbles.forEach((q, i) => put(m.pebbles, i, q.x, 0, q.z, q.size * pile, q.size * pile, q.size * pile, q.turn))
+    m.tower.scale.setScalar(TOWER_TALL * pile + 1e-5)
+    put(m.shades, BIRCHES + CLUMPS, plan.base.x, 0.001, plan.base.z, 1.25 * pile, 1, 1.25 * pile)
+    for (const mesh of Object.values(m)) if (mesh?.isInstancedMesh && mesh !== m.tufts) mesh.instanceMatrix.needsUpdate = true
   })
 
+  const many = (name, shape, look, count, order = 0) => (
+    <instancedMesh
+      key={name}
+      ref={(el) => {
+        parts.current[name] = el
+      }}
+      args={[shape, look, count]}
+      frustumCulled={false}
+      renderOrder={order}
+    />
+  )
   return (
     <group ref={root} visible={false}>
-      <instancedMesh args={[shapes.trunk, undefined, BIRCHES]} frustumCulled={false}>
-        <meshLambertMaterial map={bark} />
-      </instancedMesh>
-      <instancedMesh args={[shapes.leaf, undefined, BIRCHES * 3]} frustumCulled={false}>
-        <meshLambertMaterial emissive="#c9d884" emissiveIntensity={0.42} />
-      </instancedMesh>
-      <instancedMesh args={[shapes.stem, undefined, FLOWERS]} frustumCulled={false}>
-        <meshLambertMaterial color="#9dbb74" />
-      </instancedMesh>
-      <instancedMesh args={[shapes.petal, undefined, FLOWERS]} frustumCulled={false}>
-        <meshLambertMaterial color="#ffd94f" emissive="#ffc21a" emissiveIntensity={0.3} />
-      </instancedMesh>
-      <instancedMesh args={[shapes.cup, undefined, FLOWERS]} frustumCulled={false}>
-        <meshLambertMaterial color="#ff9f2e" emissive="#ff8a00" emissiveIntensity={0.2} />
-      </instancedMesh>
-      <instancedMesh args={[shapes.stone, undefined, STONES]} frustumCulled={false}>
-        <meshLambertMaterial />
-      </instancedMesh>
+      {many('shades', flat, looks.shade, BIRCHES + CLUMPS + 1, -4)}
+      {KINDS.map((k, i) => many(`bark${i}`, shapes[`birch${k}_bark`], looks.bark, plan.kinds[i]))}
+      {KINDS.map((k, i) => many(`leaf${i}`, shapes[`birch${k}_leaf`], looks.leaf, plan.kinds[i]))}
+      {many('yellow', shapes.daffodil_yellow, looks.flower, plan.colors.yellow)}
+      {many('pale', shapes.daffodil_pale, looks.flower, plan.colors.pale)}
+      {many('tufts', shapes.grass, looks.grass, TUFTS)}
+      {many('pebbles', shapes.pebble, looks.stone, PEBBLES)}
+      <mesh
+        ref={(el) => {
+          parts.current.tower = el
+        }}
+        geometry={shapes.tower}
+        material={looks.stone}
+        position={[plan.base.x, 0, plan.base.z]}
+      />
     </group>
   )
 }
