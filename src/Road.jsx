@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
   BufferAttribute,
@@ -10,29 +10,29 @@ import {
   Vector3,
 } from 'three'
 import { scroll } from './scroll.js'
+import { clamp, random } from './kit.js'
 import { Grove } from './Grove.jsx'
+import { Signs } from './Signs.jsx'
+import { BENDS_FROM, SIGNS, TOWER, TRAIL_END, distance } from './trail.js'
 import { Optional } from './Optional.jsx'
 
-// Narrow screens only: a winding boardwalk (the one in her photo) under her feet with a signpost for each part of the
-// page (experience, work, interests, contact). She walks in place; the road slides under her
-// and turns so that she always walks along it. She reaches the first signpost as the card
-// pane comes up, and each later one as that part's first card reaches the top of the pane
-// (scroll.marks, measured in App.jsx).
+// Narrow screens only: a winding boardwalk (the one in her photo) under her feet, with a
+// signpost for each part of the page and each job (Signs.jsx). She walks in place; the path
+// slides under her and turns so that she always walks along it. How far she is, and where
+// the signposts stand, is worked out in trail.js.
 
 const NARROW = window.matchMedia('(max-width: 899px)')
-const SEG = 5 // road length between signposts (she is 1.17 tall)
 const WIDTH = 0.9
 const STEP = 0.1
 const S0 = -8 // the road starts behind her
-const S1 = 4 * SEG + 12 // and runs on past the last signpost
-const SIDE = 0.6 // signposts stand this far to her left of the middle of the road
+const S1 = TRAIL_END // and runs on past the last signpost
 const GROUND = -0.04 // the boardwalk stands this much above the meadow
 const FOG = '#fff3cf' // the far road fades into the lower background color
 
 // the road's direction at distance s along it, in radians from +z toward +x
 function heading(s) {
   // one long, gentle bend at a time: short wiggles made the world swing to and fro around her
-  return 0.42 * Math.sin((2 * Math.PI * s) / 11)
+  return 0.42 * Math.sin((2 * Math.PI * (s - BENDS_FROM)) / 11)
 }
 
 // points along the middle of the road, starting from 0 at s = 0
@@ -122,8 +122,7 @@ function deckTexture() {
   c.height = h
   const g = c.getContext('2d')
   const tones = ['#ead9bf', '#e4d0b3', '#efe0c9', '#e0cbad', '#ebdac2', '#e6d4ba']
-  let seed = 41
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const rnd = random(41)
   g.fillStyle = '#b39a7b'
   g.fillRect(0, 0, w, h)
   const tall = h / n
@@ -186,8 +185,7 @@ function grassTexture() {
   const g = c.getContext('2d')
   g.fillStyle = '#d8e3a8'
   g.fillRect(0, 0, size, size)
-  let seed = 23
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const rnd = random(23)
   for (let i = 0; i < 46; i++) {
     const x = rnd() * size
     const y = rnd() * size
@@ -221,110 +219,35 @@ function fadeAway(shader) {
   )
 }
 
-// the stone tower from her photo waits just before the last signpost
-const TOWER = { s: 4 * SEG - 3.4, side: 1.55 }
-
-// a signpost board: a cream pill with a soft shadow, the section number in a pink dot, the
-// name in the page's ink color and a small pink arrow
-function drawSign(board, text, index) {
-  const { canvas, tex } = board
-  const g = canvas.getContext('2d')
-  const { width: w, height: h } = canvas
-  const pad = 18
-  const r = (h - pad * 2) / 2
-  g.clearRect(0, 0, w, h)
-  g.save()
-  g.shadowColor = 'rgba(62, 58, 82, 0.22)'
-  g.shadowBlur = 14
-  g.shadowOffsetY = 5
-  const fill = g.createLinearGradient(0, pad, 0, h - pad)
-  fill.addColorStop(0, '#fffdf8')
-  fill.addColorStop(1, '#fbefe6')
-  g.fillStyle = fill
-  g.beginPath()
-  g.roundRect(pad, pad, w - pad * 2, h - pad * 2, r)
-  g.fill()
-  g.restore()
-  g.strokeStyle = 'rgba(62, 58, 82, 0.12)'
-  g.lineWidth = 2
-  g.stroke()
-  // number dot
-  const cx = pad + r
-  const cy = h / 2
-  g.fillStyle = '#df688f'
-  g.beginPath()
-  g.arc(cx, cy, r - 12, 0, Math.PI * 2)
-  g.fill()
-  g.fillStyle = '#fff6ee'
-  g.font = `600 ${Math.round(r * 0.62)}px "Helvetica Neue", Arial, sans-serif`
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  g.fillText(String(index + 1).padStart(2, '0'), cx, cy + 1)
-  // name
-  g.fillStyle = '#3e3a52'
-  g.font = `600 ${Math.round(r * 0.78)}px "Helvetica Neue", Arial, "Apple SD Gothic Neo", sans-serif`
-  g.textAlign = 'left'
-  g.fillText(text, cx + r + 4, cy + 2)
-  // arrow
-  const ax = w - pad - r * 0.9
-  g.strokeStyle = '#df688f'
-  g.lineWidth = 5
-  g.lineCap = 'round'
-  g.lineJoin = 'round'
-  g.beginPath()
-  g.moveTo(ax - 22, cy)
-  g.lineTo(ax + 8, cy)
-  g.moveTo(ax - 4, cy - 12)
-  g.lineTo(ax + 8, cy)
-  g.lineTo(ax - 4, cy + 12)
-  g.stroke()
-  tex.needsUpdate = true
-}
-
-// a soft round shadow for the foot of each signpost
-function footTexture() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 64
-  const g = c.getContext('2d')
-  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-  grad.addColorStop(0, 'rgba(62, 58, 82, 0.3)')
-  grad.addColorStop(1, 'rgba(62, 58, 82, 0)')
-  g.fillStyle = grad
-  g.fillRect(0, 0, 64, 64)
-  return new CanvasTexture(c)
-}
-
-// one board per signpost, standing to her left of the road at each signpost's distance
-function makeBoards(path) {
-  return [1, 2, 3, 4].map((k) => {
-    const canvas = document.createElement('canvas')
-    canvas.width = 640
-    canvas.height = 168
-    const tex = new CanvasTexture(canvas)
-    tex.colorSpace = SRGBColorSpace
-    tex.anisotropy = 4
-    const p = at(path, k * SEG, { x: 0, z: 0, h: 0 })
-    return { canvas, tex, x: p.x + Math.cos(p.h) * SIDE, z: p.z - Math.sin(p.h) * SIDE }
+// where each signpost stands, and which way it is turned: beside her as she reaches its stop
+// (trail.js), but never on the boardwalk where the path bends toward it
+const CLEAR = WIDTH / 2 + 0.17
+function placeSigns(path) {
+  const p = { x: 0, z: 0, h: 0 }
+  return SIGNS.map((s) => {
+    at(path, s.stop, p)
+    const h = p.h
+    const spot = {
+      x: p.x + Math.sin(h) * s.ahead + Math.cos(h) * s.side,
+      z: p.z + Math.cos(h) * s.ahead - Math.sin(h) * s.side,
+      turn: h + s.face,
+    }
+    let near = Infinity
+    let foot = 0
+    for (let i = 0; i < path.n; i++) {
+      const d = Math.hypot(spot.x - path.xs[i], spot.z - path.zs[i])
+      if (d < near) [near, foot] = [d, i]
+    }
+    if (near < CLEAR) {
+      spot.x = path.xs[foot] + Math.cos(path.hs[foot]) * CLEAR
+      spot.z = path.zs[foot] - Math.sin(path.hs[foot]) * CLEAR
+    }
+    return spot
   })
-}
-
-// how far along the road she is, in signposts (1 = at the first one), from the scroll
-function progress(t, marks) {
-  if (t < 2) return Math.min(1, Math.max(0, (t - 0.1) / 1.9))
-  if (t < 3) return 1 + 0.2 * (t - 2)
-  const w = t - 3
-  const m = marks && marks.length === 3 ? marks : [1 / 3, 2 / 3, 1]
-  const xs = [0, Math.max(0.001, m[0]), Math.max(m[0] + 0.001, m[1]), Math.max(m[1] + 0.002, m[2])]
-  const ks = [1.2, 2, 3, 4]
-  for (let i = 1; i < 4; i++) {
-    if (w <= xs[i]) return ks[i - 1] + ((w - xs[i - 1]) / (xs[i] - xs[i - 1])) * (ks[i] - ks[i - 1])
-  }
-  return 4
 }
 
 const Y = new Vector3(0, 1, 0)
 const here = { x: 0, z: 0, h: 0 }
-const spot = new Vector3()
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(NARROW.matches)
@@ -351,16 +274,26 @@ export function RoadFog() {
   return narrow ? <fog ref={fog} attach="fog" args={[FOG, 8, 19]} /> : null
 }
 
+// wide screens have no path, and never load the trees and flowers
 export function Road() {
+  return useNarrow() ? <Path /> : null
+}
+
+function makeLooks() {
+  return { deck: deckTexture(), edge: edgeTexture(), grass: grassTexture() }
+}
+function makeShapes(path) {
+  return { deck: ribbon(path), walls: sides(path), edge: ribbon(path, WIDTH + 0.3, GROUND + 0.002) }
+}
+
+// (memo: the page draws itself again at every scroll step, and nothing here depends on it)
+const Path = memo(function Path() {
   const group = useRef(null)
   const path = useMemo(() => buildPath(), [])
-  const geometry = useMemo(() => ribbon(path), [path])
-  const texture = useMemo(() => deckTexture(), [])
-  const wall = useMemo(() => sides(path), [path])
-  const edge = useMemo(() => ribbon(path, WIDTH + 0.3, GROUND + 0.002), [path])
-  const edgeShade = useMemo(() => edgeTexture(), [])
-  const narrow = useNarrow()
-  const grass = useMemo(() => grassTexture(), [])
+  const shapes = useMemo(() => makeShapes(path), [path])
+  const looks = useMemo(() => makeLooks(), [])
+  useEffect(() => () => Object.values(shapes).forEach((g) => g.dispose()), [shapes])
+  useEffect(() => () => Object.values(looks).forEach((t) => t.dispose()), [looks])
   const beside = useMemo(
     () => (s, side, out) => {
       at(path, s, out)
@@ -370,106 +303,56 @@ export function Road() {
     },
     [path],
   )
-  // four boards, redrawn when the language changes
-  const boards = useMemo(() => makeBoards(path), [path])
-  const foot = useMemo(() => footTexture(), [])
+  const spots = useMemo(() => placeSigns(path), [path])
   const mats = useRef([])
-  const posts = useRef([])
-  const signs = useRef(null)
   // how far along she is, following the scroll smoothly like the camera does, so the road
   // and signposts glide instead of jumping with each scroll step
   const along = useRef(null)
 
-  useFrame(({ camera }, delta) => {
+  useFrame((_, delta) => {
     const g = group.current
     if (!g) return
-    g.visible = NARROW.matches
-    if (!g.visible) return
-    if (scroll.signs && scroll.signs !== signs.current) {
-      signs.current = scroll.signs
-      boards.forEach((b, i) => drawSign(b, scroll.signs[i] ?? '', i))
-    }
     // place the road so that the point she has reached is under her and runs along +z
-    const goal = progress(scroll.t, scroll.marks)
+    const goal = distance(scroll.t, scroll.marks, scroll.jobs)
     if (along.current === null) along.current = goal
     const before = along.current
     along.current += (goal - along.current) * (1 - Math.exp(-Math.min(delta, 0.1) * 6))
     // road units per second, for her step (Scene3D.jsx)
-    scroll.pace = ((along.current - before) * SEG) / Math.max(delta, 0.001)
-    at(path, along.current * SEG, here)
+    scroll.pace = (along.current - before) / Math.max(delta, 0.001)
+    at(path, along.current, here)
     g.rotation.y = -here.h
     g.position.set(-here.x, 0, -here.z).applyAxisAngle(Y, -here.h)
     // the road appears as the camera pulls back from the first screen
-    const fade = Math.min(1, Math.max(0, (scroll.t - 0.05) / 0.5))
+    const fade = clamp((scroll.t - 0.05) / 0.5)
     for (const m of mats.current) if (m) m.opacity = fade
-    // each signpost turns about its pole to face the camera, so the board always reads square
-    // on instead of swinging with the road's bends
-    g.updateMatrixWorld()
-    for (const [i, post] of posts.current.entries()) {
-      if (!post) continue
-      post.getWorldPosition(spot)
-      // a signpost she has passed fades, so it never sits under the page's own title
-      const here = fade * Math.min(1, Math.max(0, (spot.z + 1.5) / 0.8))
-      for (let k = 1; k <= 3; k++) if (mats.current[i * 3 + k]) mats.current[i * 3 + k].opacity = here
-      const face = Math.atan2(camera.position.x - spot.x, camera.position.z - spot.z)
-      post.rotation.y = face - g.rotation.y
-      // the board hangs on the side away from her, seen from in front or from behind
-      const out = Math.cos(face)
-      post.children[1].position.x = 0.22 * Math.min(1, Math.max(-1, out * 4))
-    }
   })
 
   const mat = (i) => (el) => {
     mats.current[i] = el
   }
   return (
-    <group ref={group} visible={false}>
-      {/* wide screens never load the trees and flowers */}
-      {narrow && (
-        <Optional>
-          <Suspense fallback={null}>
-            <group position={[0, GROUND, 0]}>
-              <Grove place={beside} from={S0 + 1} to={S1 - 1} tower={TOWER} />
-            </group>
-          </Suspense>
-        </Optional>
-      )}
+    <group ref={group}>
+      <Optional>
+        <Suspense fallback={null}>
+          <group position={[0, GROUND, 0]}>
+            <Grove place={beside} from={S0 + 1} to={S1 - 1} tower={TOWER} signs={spots} />
+            <Signs spots={spots} />
+          </group>
+        </Suspense>
+      </Optional>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND, MEADOW / 4]} renderOrder={-6}>
         <planeGeometry args={[MEADOW, MEADOW]} />
-        <meshBasicMaterial ref={mat(13)} onBeforeCompile={fadeAway} toneMapped={false} map={grass} transparent depthWrite={false} />
+        <meshBasicMaterial ref={mat(1)} onBeforeCompile={fadeAway} toneMapped={false} map={looks.grass} transparent depthWrite={false} />
       </mesh>
-      <mesh geometry={edge} renderOrder={-5}>
-        <meshBasicMaterial ref={mat(14)} onBeforeCompile={fadeAway} toneMapped={false} map={edgeShade} transparent depthWrite={false} side={DoubleSide} />
+      <mesh geometry={shapes.edge} renderOrder={-5}>
+        <meshBasicMaterial ref={mat(2)} onBeforeCompile={fadeAway} toneMapped={false} map={looks.edge} transparent depthWrite={false} side={DoubleSide} />
       </mesh>
-      <mesh geometry={wall} renderOrder={-3}>
-        <meshBasicMaterial ref={mat(15)} onBeforeCompile={fadeAway} toneMapped={false} color="#c4ab8a" transparent side={DoubleSide} />
+      <mesh geometry={shapes.walls} renderOrder={-3}>
+        <meshBasicMaterial ref={mat(3)} onBeforeCompile={fadeAway} toneMapped={false} color="#c4ab8a" transparent side={DoubleSide} />
       </mesh>
-      <mesh geometry={geometry} renderOrder={-2}>
-        <meshBasicMaterial ref={mat(0)} onBeforeCompile={fadeAway} toneMapped={false} map={texture} transparent depthWrite={false} side={DoubleSide} />
+      <mesh geometry={shapes.deck} renderOrder={-2}>
+        <meshBasicMaterial ref={mat(0)} onBeforeCompile={fadeAway} toneMapped={false} map={looks.deck} transparent depthWrite={false} side={DoubleSide} />
       </mesh>
-      {boards.map((b, i) => (
-        <group key={i} position={[b.x, GROUND, b.z]}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]}>
-            <planeGeometry args={[0.22, 0.22]} />
-            <meshBasicMaterial ref={mat(1 + i * 3)} toneMapped={false} map={foot} transparent depthWrite={false} />
-          </mesh>
-          <group
-            ref={(el) => {
-              posts.current[i] = el
-            }}
-          >
-            <mesh position={[0, 0.4, 0]}>
-              <cylinderGeometry args={[0.009, 0.011, 0.8, 12]} />
-              <meshBasicMaterial ref={mat(2 + i * 3)} toneMapped={false} color="#4a4560" transparent />
-            </mesh>
-            {/* the board reaches out from the pole away from the road (set above) */}
-            <mesh position={[0.22, 0.86, 0.015]}>
-              <planeGeometry args={[0.62, 0.163]} />
-              <meshBasicMaterial ref={mat(3 + i * 3)} toneMapped={false} map={b.tex} transparent depthWrite={false} side={DoubleSide} />
-            </mesh>
-          </group>
-        </group>
-      ))}
     </group>
   )
-}
+})

@@ -8,6 +8,7 @@ import { scroll } from './scroll.js'
 import { Floaters } from './Floaters.jsx'
 import { Road, RoadFog } from './Road.jsx'
 import { Optional } from './Optional.jsx'
+import { AZ, reading } from './trail.js'
 import { IntroClock, Petals, Picture } from './Intro.jsx'
 import { intro, throughPicture } from './introState.js'
 import CREAM_URL from '../assets/models/hannah-image/Cream-C1.glb?url'
@@ -30,19 +31,20 @@ const FOV = 30
 // Cream is 1.65 tall; the camera keys below were set for a 1.17-tall figure, so she is drawn
 // at that height
 const MODEL_SCALE = 1.17 / 1.65
-// she walks from the moment the works cards start sliding in (scroll t 2 → 3, see scroll.js).
-// Once the page is scrolled to the very end she keeps walking for STOP_AFTER seconds, then
+// wide screens: she walks from the moment the works cards start sliding in (scroll t 2 → 3,
+// see scroll.js). Once the page is scrolled to the very end she keeps walking for STOP_AFTER seconds, then
 // stops and stands still; scrolling back up sets her walking again
 const WALK_FROM = 2.15
 const WALK_FULL = 2.6
 const END_T = 3.99
 const STOP_AFTER = 10
-// narrow screens: her feet move at the speed of the road under them, so they never slide.
-// One Walk clip pushes the ground back STEP_SPEED units a second (measured on the planted
-// foot at MODEL_SCALE). A slow road gives shorter steps rather than slow motion; when the
-// page rests she stands, and scrolling back up walks her backwards
+// narrow screens: past the first screen she never stands still. Her feet keep the speed of the
+// path under them, so they do not slide; scrolling back up plays her walk backwards, like a
+// film rewound. When the page rests, or moves very slowly, she walks on the spot, and on a
+// fast swipe the path outruns her (CADENCE). STEP_SPEED is a property of the model, not a
+// setting: how far one second of the Walk clip pushes the ground back, at MODEL_SCALE
 const STEP_SPEED = 0.63
-const CADENCE = [0.8, 2.6] // slowest and fastest playback of the clip
+const CADENCE = [0.85, 2.6] // slowest (on the spot) and fastest playback of the clip
 // the moment of the walk (seconds) she holds while jumping out of the picture: a long stride
 const STRIDE = 0.25
 // over the works section she turns to face the camera
@@ -82,39 +84,36 @@ const KEYS_WIDE = [
 //   → 1.35    comes down beside her: a low tracking shot, flowers sliding past in front
 //   → 2       rises ahead of her as the first signpost arrives
 //   experience  walks along with her, drifting from ahead of her to beside her
-//   work        over her shoulder, looking where she is going
-//   interests   from above, the bends of the road around her
+//   work        a little behind her, looking where she is going
+//   interests   from higher up, the bends of the path around her
 //   contact     comes round to meet her face to face, closer than any shot before
 // Two more values here:
 //   off   where she stands across the screen, -1 to 1 (room is left on the side she walks to)
 //   fill  how tall she is in the strip above the pane, as a share of its height
-// marks: where the work, interests and contact cards reach the top of the pane (App.jsx)
-function narrowKeys([a, b, c]) {
+// Along the jobs it moves at the pace of the reading, one key per job, so that every
+// signpost (trail.js) is seen from the side it faces.
+function narrowKeys({ jobs, parts: [a, b, c] }) {
   const strip = { x: 0, blur: 0, split: 1, close: 0, ease: true }
   const open = { x: 0, blur: 0, split: 0, close: 0, fill: 0.8, ease: true }
+  const last = Math.max(1, jobs.length - 1)
   return [
     { ...KEYS_WIDE[0], off: 0, fill: 0.8 },
     { ...open, t: 0.75, y: 0.72, az: -157, d: 4.6, lift: 1.35, off: -0.08 },
     { ...open, t: 1.35, y: 0.56, az: -92, d: 3.7, lift: 0.05, off: -0.18 },
-    { ...open, t: 2, y: 0.55, az: -42, d: 5, lift: 1.1, off: -0.34 },
+    { ...open, t: 2, y: 0.55, az: AZ.experience, d: 5, lift: 1.1, off: -0.42 },
     // (in the strip the camera stands about 10 away, so these lifts are larger)
-    { ...strip, t: 3, y: 0.6, az: -34, d: 2.9, lift: 1.6, off: 0, fill: 0.8 },
-    { ...strip, t: 3 + a * 0.62, y: 0.6, az: -80, d: 2.9, lift: 0.5, off: 0, fill: 0.84 },
-    { ...strip, t: 3 + a, y: 0.6, az: -148, d: 2.9, lift: 2.4, off: 0.06, fill: 0.82 },
-    { ...strip, t: 3 + b, y: 0.5, az: -72, d: 2.9, lift: 6.5, off: 0, fill: 0.72 },
-    { ...strip, t: 3 + c, y: 0.62, az: 0, d: 2.9, lift: 0.4, off: -0.2, fill: 0.9 },
+    // (the first of these also brings her up into the strip, so it is there even without jobs)
+    ...(jobs.length ? jobs : [0]).map((w, i) => ({ ...strip, t: 3 + w, y: 0.6, az: AZ.job(i), d: 2.9, lift: 1.1 - 0.4 * (i / last), off: -0.05, fill: 0.82, ease: i === 0 })),
+    { ...strip, t: 3 + a, y: 0.62, az: AZ.work, d: 2.9, lift: 1.5, off: -0.08, fill: 0.8 },
+    { ...strip, t: 3 + b, y: 0.62, az: AZ.interests, d: 2.9, lift: 3.2, off: -0.08, fill: 0.74 },
+    { ...strip, t: 3 + c, y: 0.62, az: AZ.contact, d: 2.9, lift: 0.4, off: -0.2, fill: 0.85 },
   ]
 }
-let narrow = { marks: null, keys: narrowKeys([0.6, 0.8, 1]) }
+let narrow = { read: null, keys: null }
 function keysNow() {
   if (!NARROW.matches) return KEYS_WIDE
-  const m = scroll.marks
-  if (m && m !== narrow.marks && m.length === 3) {
-    // keep them in order, whatever the length of the cards
-    const a = Math.min(0.9, Math.max(0.1, m[0]))
-    const b = Math.min(0.96, Math.max(a + 0.03, m[1]))
-    narrow = { marks: m, keys: narrowKeys([a, b, 1]) }
-  }
+  const read = reading(scroll.marks, scroll.jobs) // the same object until they change
+  if (read !== narrow.read) narrow = { read, keys: narrowKeys(read) }
   return narrow.keys
 }
 const FIELDS = ['y', 'az', 'd', 'lift', 'x', 'blur', 'split', 'close', 'off', 'fill']
@@ -255,25 +254,22 @@ function Character({ still }) {
       const r = body.current.rotation
       r.y = still ? face : r.y + (face - r.y) * (1 - Math.exp(-dt * 5))
     }
-    // walking target: 0 before the works cards, 1 while they slide past and for a while at
-    // the end of the page, then 0 (seconds spent at the end are counted in atEnd).
-    a.atEnd = scroll.t >= END_T ? a.atEnd + dt : 0
-    let goal = 0
-    let quick = 4
-    if (NARROW.matches) {
-      if (a.walk) {
-        const pace = (scroll.pace ?? 0) / STEP_SPEED
-        const speed = Math.abs(pace)
-        const cadence = Math.min(CADENCE[1], Math.max(CADENCE[0], speed))
-        goal = Math.min(1, speed / cadence)
-        if (goal < 0.02) goal = 0
-        // while she comes to rest the last step plays out in the direction it was going
-        if (goal > 0) a.walk.timeScale = Math.sign(pace) * cadence
-        quick = 12
-      }
-    } else if (a.walk && a.atEnd < STOP_AFTER) {
+    let goal = 0 // how much of the walk she should show: 0 standing, 1 walking
+    let quick = 4 // how fast she changes over to it
+    if (a.walk && NARROW.matches) {
+      const pace = scroll.pace / STEP_SPEED
+      const cadence = Math.min(CADENCE[1], Math.max(CADENCE[0], Math.abs(pace))) * (pace < -0.08 ? -1 : 1)
+      // from forward to backward in a moment, without a jump
+      a.walk.timeScale += (cadence - a.walk.timeScale) * (1 - Math.exp(-dt * 14))
+      // on the first screen she stands; she sets off as the path comes up around her
+      goal = smooth(0.05, 0.25, scroll.t)
+      quick = 12
+    } else if (a.walk) {
+      // she walks while the works cards slide past and for a while at the end of the page
+      // (atEnd counts the seconds spent there)
       a.walk.timeScale = 1
-      goal = smooth(WALK_FROM, WALK_FULL, scroll.t)
+      a.atEnd = scroll.t >= END_T ? a.atEnd + dt : 0
+      if (a.atEnd < STOP_AFTER) goal = smooth(WALK_FROM, WALK_FULL, scroll.t)
     }
     // ease toward it so the step starts and stops softly even on a fast scroll
     const before = a.blend

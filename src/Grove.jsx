@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame, useLoader, useThree } from '@react-three/fiber'
-import { CanvasTexture, DoubleSide, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, ShaderChunk, SRGBColorSpace, Vector3 } from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { useFrame, useThree } from '@react-three/fiber'
+import { DoubleSide, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, ShaderChunk, Vector3 } from 'three'
 import { scroll } from './scroll.js'
-import KIT_URL from '../assets/models/road-kit/road-kit.glb?url'
+import { clamp, random, shadeTexture, spring, useKit } from './kit.js'
 
 // Narrow screens: what stands along her path is what stood in her photo (see Intro.jsx):
 // birches, daffodils and the stone tower, in the page's pale colors. Near things slide past
@@ -15,41 +13,16 @@ import KIT_URL from '../assets/models/road-kit/road-kit.glb?url'
 // place(s, side, out) gives the point at distance s along the path, `side` to her left.
 
 const KINDS = ['A', 'B', 'C', 'D'] // the four birches
-const BIRCHES = 34
-const CLUMPS = 34
+const BIRCHES = 38
+const CLUMPS = 36
 const PER_CLUMP = 5
 const FLOWERS = CLUMPS * PER_CLUMP
-const TUFTS = 2200
+const TUFTS = 2500
 const PEBBLES = 46
 const TOWER_TALL = 1.55
 const obj = new Object3D()
 const eye = new Vector3()
 const her = new Vector3()
-const clamp = (x) => Math.min(1, Math.max(0, x))
-// grows a little past full size, then settles
-const spring = (f) => 1 + 2.2 * (f - 1) ** 3 + 1.2 * (f - 1) ** 2
-
-function random(seed) {
-  return () => (seed = (seed * 16807) % 2147483647) / 2147483647
-}
-
-// a soft patch of shade, darkest where the thing touches the ground
-function shadeTexture() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const g = c.getContext('2d')
-  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-  grad.addColorStop(0, 'rgba(84, 96, 52, 0.55)')
-  grad.addColorStop(0.16, 'rgba(96, 110, 60, 0.32)')
-  grad.addColorStop(0.6, 'rgba(110, 126, 70, 0.13)')
-  grad.addColorStop(1, 'rgba(110, 126, 70, 0)')
-  g.fillStyle = grad
-  g.fillRect(0, 0, 128, 128)
-  const tex = new CanvasTexture(c)
-  tex.colorSpace = SRGBColorSpace
-  return tex
-}
-
 // shared by every swaying material
 const wind = { value: 0 }
 const grass = { uGrow: { value: 0 }, uFar: { value: 20 } }
@@ -85,26 +58,17 @@ function sway(material, bend, blades) {
   return material
 }
 
-export function Grove({ place, from, to, tower }) {
+export function Grove({ place, from, to, tower, signs }) {
   const root = useRef(null)
   const parts = useRef({})
   const gl = useThree((s) => s.gl)
   const ready = useRef(false)
-  const kit = useLoader(GLTFLoader, KIT_URL, (loader) => loader.setMeshoptDecoder(MeshoptDecoder))
-  const shapes = useMemo(() => {
-    const out = {}
-    kit.scene.traverse((o) => {
-      if (o.isMesh) out[o.name] = o.geometry
-    })
-    return out
-  }, [kit])
+  const { shapes, maps } = useKit()
   const looks = useMemo(() => {
-    const map = (name) => kit.scene.getObjectByName(name).material.map
-    const leaf = map('birchA_leaf')
     return {
-      bark: sway(new MeshLambertMaterial({ map: map('birchA_bark'), emissive: '#fff4e2', emissiveIntensity: 0.12 }), 0.006),
+      bark: sway(new MeshLambertMaterial({ map: maps.bark, emissive: '#fff4e2', emissiveIntensity: 0.12 }), 0.006),
       leaf: sway(
-        new MeshLambertMaterial({ map: leaf, alphaTest: 0.5, side: DoubleSide, vertexColors: true, emissive: '#ffffff', emissiveMap: leaf, emissiveIntensity: 0.28 }),
+        new MeshLambertMaterial({ map: maps.leaf, alphaTest: 0.5, side: DoubleSide, vertexColors: true, emissive: '#ffffff', emissiveMap: maps.leaf, emissiveIntensity: 0.28 }),
         0.006,
       ),
       flower: sway(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), 0.045),
@@ -113,7 +77,7 @@ export function Grove({ place, from, to, tower }) {
       stone: new MeshLambertMaterial({ vertexColors: true }),
       shade: new MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, toneMapped: false }),
     }
-  }, [kit])
+  }, [maps])
   const flat = useMemo(() => new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), [])
   useEffect(
     () => () => {
@@ -147,11 +111,14 @@ export function Grove({ place, from, to, tower }) {
       }
     })
     // daffodils: in clumps along both edges of the path, some clumps of the pale kind
-    const clumps = Array.from({ length: CLUMPS }, (_, i) => ({
-      ...spot(from + 3 + ((i * 0.618) % 1) * (to - from - 3), (i % 2 ? 1 : -1) * (0.68 + rnd() * 0.3)),
-      late: rnd(),
-      pale: i % 3 === 2,
-    }))
+    // and none where a signpost stands
+    const free = (o) => signs.every((q) => Math.hypot(q.x - o.x, q.z - o.z) > 0.42)
+    const clumps = Array.from({ length: CLUMPS }, (_, i) => {
+      const s = from + 3 + ((i * 0.618) % 1) * (to - from - 3)
+      const side = 0.68 + rnd() * 0.3
+      const here = spot(s, i % 2 ? side : -side)
+      return { ...(free(here) ? here : spot(s, -side)), late: rnd(), pale: i % 3 === 2 }
+    })
     const flowers = Array.from({ length: FLOWERS }, (_, i) => {
       const c = clumps[Math.floor(i / PER_CLUMP)]
       const a = (i % PER_CLUMP) * 2.4 + rnd()
@@ -174,7 +141,7 @@ export function Grove({ place, from, to, tower }) {
     const colors = { yellow: 0, pale: 0 }
     for (const f of flowers) f.at = f.pale ? colors.pale++ : colors.yellow++
     return { birches, clumps, flowers, tufts, pebbles, kinds, colors, base: spot(tower.s, tower.side) }
-  }, [place, from, to, tower])
+  }, [place, from, to, tower, signs])
 
   const put = (mesh, i, x, y, z, sx, sy, sz, ry = 0, rz = 0) => {
     obj.position.set(x, y, z)
@@ -195,9 +162,10 @@ export function Grove({ place, from, to, tower }) {
     const group = root.current
     if (!group) return
     // the materials get ready before she sets off, so the first scroll does not stutter
+    // (the parent: the signposts beside this group as well)
     if (!ready.current) {
       ready.current = true
-      gl.compile(group, camera, scene)
+      gl.compile(group.parent, camera, scene)
     }
     // the wood comes up around her as she sets off
     const grown = (late) => {

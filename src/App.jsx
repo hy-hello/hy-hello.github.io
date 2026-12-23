@@ -1,27 +1,24 @@
-import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import profile from '../content/profile.json'
 import labels from '../content/labels.json'
 import interests from '../content/interests.json'
 import contact from '../content/contact.json'
+import { timeline, works } from './content.js'
 import { measure, measureIntro, scroll } from './scroll.js'
+import { Optional } from './Optional.jsx'
 import PHOTO_URL from '../assets/intro/photo.webp'
 
 // All text on the page lives in content/ at the top of the repo. Text that differs by
 // language is written as { "en": "...", "ko": "..." }; anything else (dates, links, tool
-// names) is a plain value. Experience and work keep one file per item; they are shown
-// newest first by their start date ("2025.10"), so adding one is just adding a file.
-const newestFirst = (files) =>
-  Object.entries(files)
-    .sort(([pathA, a], [pathB, b]) => b.start.localeCompare(a.start) || pathB.localeCompare(pathA))
-    .map(([, item]) => item)
-const timeline = newestFirst(import.meta.glob('../content/experience/*.json', { eager: true, import: 'default' }))
-const works = newestFirst(import.meta.glob('../content/work/*.json', { eager: true, import: 'default' }))
+// names) is a plain value. Experience and work keep one file per item (see content.js).
 const LANGS = ['en', 'ko']
 // narrow screens: the works card pane covers this share of the screen (character above it),
 // and grows up to PANE_MAX when the contact card needs more room. Both are shares of the
 // window with the browser's address bar fully open, the smallest it gets.
 const PANE_SHARE = 0.7
 const PANE_MAX = 0.78
+// a job is being read when its heading is this far down the pane
+const READ_AT = 0.28
 // phone browsers grow and shrink their address bar as you scroll (and bring it back when
 // you push past the end of the page); height changes smaller than this are taken as that
 // and do not re-lay the works section out
@@ -70,34 +67,29 @@ function hasWebGL() {
   }
 }
 
-class SceneBoundary extends Component {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  render() {
-    return this.state.failed ? null : this.props.children
-  }
-}
-
 function Backdrop({ ok, still, onPicture }) {
   if (!ok) return null
   return (
     <div className="backdrop" aria-hidden="true">
-      <SceneBoundary>
+      <Optional>
         <Suspense fallback={null}>
           <Scene3D still={still} onPicture={onPicture} />
         </Suspense>
-      </SceneBoundary>
+      </Optional>
     </div>
   )
 }
+
+// a value in the page's language
+const say = (value, lang) => (value && typeof value === 'object' ? value[lang] ?? value.en : value)
+const years = (item, lang) => `${item.start} – ${item.end ?? say(labels.present, lang)}`
 
 // a stable React key for a value that may be a plain string or { en, ko }
 const keyOf = (v) => (v && typeof v === 'object' ? v.en : String(v))
 
 // fade a block in the first time it scrolls into view
-function useReveal() {
+// (again when the layout changes, which puts other blocks on the page)
+function useReveal(narrow) {
   useEffect(() => {
     const els = document.querySelectorAll('.reveal')
     if (!('IntersectionObserver' in window)) {
@@ -117,7 +109,7 @@ function useReveal() {
     )
     els.forEach((el) => io.observe(el))
     return () => io.disconnect()
-  }, [])
+  }, [narrow])
 }
 
 function GitHubIcon() {
@@ -133,8 +125,7 @@ function GitHubIcon() {
 
 export default function App() {
   const [lang, setLang] = useState(initialLang)
-  const t = (value) => (value && typeof value === 'object' ? value[lang] ?? value.en : value)
-  const period = (item) => `${item.start} – ${item.end ?? t(labels.present)}`
+  const t = (value) => say(value, lang)
   // the opening (photo → drawing → 3D, see Intro.jsx) needs WebGL; without it the page starts
   // on the first screen. It plays, like every camera move, even when the device asks for less
   // motion: the owner chose to show the whole site the same way on every phone.
@@ -153,9 +144,13 @@ export default function App() {
   // narrow screens: which part of the card pane is at its top (the title above shows it)
   const [paneTopic, setPaneTopic] = useState('experience')
 
-  // the signposts along her road (narrow screens) carry the section names
+  // the signposts along her path (narrow screens): the section names, and each job's name and
+  // years, in the order of SIGNS (trail.js)
   useEffect(() => {
-    scroll.signs = [labels.experience, labels.works, labels.interests, labels.contact].map((l) => l[lang] ?? l.en)
+    const part = (label, i) => ({ no: String(i + 1).padStart(2, '0'), title: say(label, lang) })
+    const [first, ...rest] = [labels.experience, labels.works, labels.interests, labels.contact].map(part)
+    const jobs = timeline.map((e) => ({ title: say(e.org, lang), note: years(e, lang) }))
+    scroll.signs = [first, ...jobs, ...rest]
   }, [lang])
 
   useEffect(() => {
@@ -169,7 +164,7 @@ export default function App() {
     document.documentElement.lang = lang
   }, [lang])
 
-  useReveal()
+  useReveal(narrow)
 
   // Scroll drives two things: the camera (through scroll.t) and the work cards (sideways on
   // wide screens, upward inside the bottom pane on narrow ones).
@@ -243,7 +238,7 @@ export default function App() {
       scroll.t = measure(introRef.current, heroRef.current, resumeRef.current, worksRef.current)
       if (!wide && rise > 0) {
         // the cards follow the finger 1:1 whatever the window height is, and the end stays
-        // the end (she keeps standing) when the address bar comes and goes
+        // the end when the address bar comes and goes
         const into = window.scrollY - (worksRef.current.getBoundingClientRect().top + window.scrollY)
         if (into >= 0) scroll.t = 3 + Math.min(1, into / rise)
       }
@@ -263,6 +258,12 @@ export default function App() {
           marks.push(rise > 0 ? Math.min(1, first.offsetTop / rise) : 1)
         }
         scroll.marks = marks
+        // scroll.jobs is the same for each job in the experience card: she reaches its
+        // signpost when its heading is a little below the top of the pane
+        const from = track.getBoundingClientRect().top
+        scroll.jobs = Array.from(track.querySelectorAll('.wk-exp .tl-item'), (el, i) =>
+          i === 0 || rise <= 0 ? 0 : Math.min(1, Math.max(0, (el.getBoundingClientRect().top - from - paneHeight * READ_AT) / rise)),
+        )
         setPaneTopic(topic)
       }
       // once the camera has finished at her feet, the card pane slides in (from the right on
@@ -321,7 +322,7 @@ export default function App() {
           <li key={`${item.start}-${keyOf(item.org)}`} className="tl-item">
             <span className="tl-dot" aria-hidden="true" />
             <div className={inPane ? 'tl-body' : 'tl-body blur-behind reveal'}>
-              <div className="tl-period">{period(item)}</div>
+              <div className="tl-period">{years(item, lang)}</div>
               <h3 className="tl-place">{t(item.org)}</h3>
               <div className="tl-role">{t(item.role)}</div>
               {item.intro && <p className="tl-intro">{t(item.intro)}</p>}
@@ -445,8 +446,8 @@ export default function App() {
         </div>
 
         {narrow ? (
-          // narrow screens: an empty stretch of scroll where she turns once on the spot; the
-          // experience list is the first card in the pane below
+          // narrow screens: an empty stretch of scroll where she walks to the first
+          // signpost; the experience list is the first card in the pane below
           <section className="resume resume-spacer" ref={resumeRef} aria-hidden="true" />
         ) : (
           <section id="experience" className="resume" ref={resumeRef} aria-labelledby="experience-title">
@@ -503,7 +504,7 @@ export default function App() {
                         </ul>
                         <p className="wk-foot">
                           <span className="wk-foot-label">{t(labels.period)}</span>
-                          <span className="wk-foot-val">{period(c.item)}</span>
+                          <span className="wk-foot-val">{years(c.item, lang)}</span>
                         </p>
                       </>
                     )}
