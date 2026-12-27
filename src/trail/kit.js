@@ -3,10 +3,10 @@ import { useLoader } from '@react-three/fiber'
 import { CanvasTexture, SRGBColorSpace, TextureLoader } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import KIT_URL from '../assets/models/road-kit/road-kit.glb?url'
-import MEADOW_URL from '../assets/models/road-kit/meadow.webp'
+import KIT_URL from '../../assets/trail/road-kit.glb?url'
+import MEADOW_URL from '../../assets/trail/meadow.webp'
 
-// The pieces along her path (assets/models/road-kit): their shapes by name, and the
+// The pieces along her path (assets/trail; how they are made: sources/trail): their shapes by name, and the
 // pictures they come with. Loaded once, on narrow screens only.
 export function useKit() {
   const kit = useLoader(GLTFLoader, KIT_URL, (loader) => loader.setMeshoptDecoder(MeshoptDecoder))

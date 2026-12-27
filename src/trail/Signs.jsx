@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CanvasTexture, DoubleSide, Float32BufferAttribute, MeshBasicMaterial, MeshLambertMaterial, SRGBColorSpace } from 'three'
-import { scroll } from './scroll.js'
+import { scroll } from '../scroll.js'
 import { clamp, random, spring, useKit } from './kit.js'
 import { SIGNS } from './trail.js'
 
@@ -12,7 +12,7 @@ import { SIGNS } from './trail.js'
 // the words change with the language. A job's board is as large as its name needs.
 //
 // A board's picture: the top three quarters are its front, the rest is bare wood for its
-// edges and back (see signs in assets/models/road-kit).
+// edges and back (see signs in sources/trail/README.md).
 const FONT = '"Gowun Batang", serif'
 const PINK = '#df688f'
 const BIG = { W: 640, front: 180, plank: 0.885 } // its picture, and where its point begins

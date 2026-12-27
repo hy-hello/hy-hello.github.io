@@ -4,17 +4,17 @@ import { EffectComposer, DepthOfField } from '@react-three/postprocessing'
 import { AnimationMixer, CanvasTexture, SRGBColorSpace, Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { scroll } from './scroll.js'
+import { scroll } from '../scroll.js'
 import { Floaters } from './Floaters.jsx'
-import { Road, RoadFog } from './Road.jsx'
-import { Optional } from './Optional.jsx'
-import { AZ, reading } from './trail.js'
-import { IntroClock, Petals, Picture } from './Intro.jsx'
-import { intro, throughPicture } from './introState.js'
-import CREAM_URL from '../assets/models/hannah-image/Cream-C1.glb?url'
-import CREAM_MOBILE_URL from '../assets/models/cream-mobile.glb?url'
+import { Road, RoadFog } from '../trail/Road.jsx'
+import { Optional } from '../Optional.jsx'
+import { AZ, reading } from '../trail/trail.js'
+import { IntroClock, Petals, Picture } from '../intro/Intro.jsx'
+import { intro, throughPicture } from '../intro/introState.js'
+import CREAM_URL from '../../assets/character/cream.glb?url'
+import CREAM_MOBILE_URL from '../../assets/character/cream-mobile.glb?url'
 
-// v5 scene: the full-body character "Cream" (no bag, the revised model in assets/models/hannah-image) stands behind the page. Scrolling moves
+// v5 scene: the full-body character "Cream" (no bag, the C1 model: assets/character/cream.glb) stands behind the page. Scrolling moves
 // the camera around her like a film camera: front on the first screen, then through the
 // experience section it circles slowly while sliding from the face down to the feet, then
 // pulls back for the works cards, where she starts walking in place. The model keeps its own

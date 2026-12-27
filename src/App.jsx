@@ -51,7 +51,7 @@ function initialLang() {
 
 // The 3D scene sits behind the page and loads separately, so every word is readable
 // before it arrives, and stays readable if WebGL is missing or the scene fails.
-const Scene3D = lazy(() => import('./Scene3D.jsx'))
+const Scene3D = lazy(() => import('./scene/Scene3D.jsx'))
 
 function hasWebGL() {
   try {
