@@ -1,6 +1,6 @@
 # 김혜연의 프로필 사이트
 
-[hy-hello.github.io](https://hy-hello.github.io)의 소스 코드입니다.
+[hy-hello.github.io/resume-hy-hello](https://hy-hello.github.io/resume-hy-hello/)의 소스 코드입니다.
 
 ## 폴더 구조
 
