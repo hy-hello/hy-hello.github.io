@@ -1,4 +1,4 @@
-# Builds main and publishes it to GitHub Pages (https://hy-hello.github.io/).
+# Builds main and publishes it to GitHub Pages (https://hy-hello.github.io/resume-hy-hello/).
 # Runs on every push to main, so a merged PR shows up on the site a few minutes later.
 name: Pages
 
