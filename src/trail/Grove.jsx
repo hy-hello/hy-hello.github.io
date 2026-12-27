@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { DoubleSide, Frustum, Matrix4, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, Sphere } from 'three'
-import { scroll } from './scroll.js'
+import { scroll } from '../scroll.js'
 import { clamp, random, shadeTexture, spring, useKit } from './kit.js'
 import { Meadow } from './Meadow.jsx'
 import { plantMeadow } from './flowerbeds.js'
@@ -11,7 +11,7 @@ import { SIGNS } from './trail.js'
 // Narrow screens: what stands along her path is what stood in her photo (see Intro.jsx):
 // birches, a meadow full of daffodils (Meadow.jsx) and the stone tower, in the page's pale
 // colors. Near things slide past faster than far ones, which is what makes the camera moves
-// read. The pieces come from assets/models/road-kit (see its README) and are drawn as
+// read. The pieces come from assets/trail (see sources/trail/README.md) and are drawn as
 // instances, to stay light on phones. Plants in the kit are 1 tall and stand on y = 0.
 //
 // place(s, side, out) gives the point at distance s along the path, `side` to her left.

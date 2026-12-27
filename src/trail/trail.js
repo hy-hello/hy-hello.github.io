@@ -1,4 +1,4 @@
-import { timeline } from './content.js'
+import { timeline } from '../content.js'
 
 // The plan of her walk on narrow screens: how far along the path she is at each point of the
 // page, which signpost stands there, and from which side the camera sees it. A big signpost

@@ -1,5 +1,5 @@
 import { Matrix4, Object3D, Vector2, Vector3 } from 'three'
-import { scroll } from './scroll.js'
+import { scroll } from '../scroll.js'
 
 // The opening, before the first screen: a printed photo of Hyeyeon turns into the drawn
 // character, then the 3D character takes the drawing's place and jumps out of the print.

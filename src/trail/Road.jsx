@@ -9,12 +9,12 @@ import {
   SRGBColorSpace,
   Vector3,
 } from 'three'
-import { scroll } from './scroll.js'
+import { scroll } from '../scroll.js'
 import { clamp, random } from './kit.js'
 import { Grove } from './Grove.jsx'
 import { Signs } from './Signs.jsx'
 import { BENDS_FROM, SIGNS, TOWER, TRAIL_END, distance } from './trail.js'
-import { Optional } from './Optional.jsx'
+import { Optional } from '../Optional.jsx'
 
 // Narrow screens only: a winding boardwalk (the one in her photo) under her feet, with a
 // signpost for each part of the page and each job (Signs.jsx). She walks in place; the path

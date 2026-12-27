@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CapsuleGeometry, MeshPhysicalMaterial, PMREMGenerator, SphereGeometry, TorusGeometry } from 'three'
-import { scroll } from './scroll.js'
+import { scroll } from '../scroll.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 // Background: glossy pastel spheres, rings and pills float around her at different depths,

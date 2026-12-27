@@ -7,7 +7,7 @@ import { GROW, alive } from './planted.js'
 
 // The meadow along her path (narrow screens): thousands of daffodils, small wild flowers and
 // tufts of grass. Nobody can touch them, so they are not shapes but pictures of the shapes,
-// all on one sheet (assets/models/road-kit/bake-meadow.html), each on a card that turns to the
+// all on one sheet (sources/trail/bake-meadow.html), each on a card that turns to the
 // camera. That is several times lighter on phones. (Trees are the other way round: a card as
 // large as a tree costs more than its shape, so Grove.jsx keeps those.) What grows where is
 // worked out in flowerbeds.js.

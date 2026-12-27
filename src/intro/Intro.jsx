@@ -15,11 +15,11 @@ import {
   TextureLoader,
 } from 'three'
 import { AIM_Y, DRAWN, FRONT, JUMP, LIFT, MORPH, PIC_ASPECT, gate, intro, part, smooth, tick } from './introState.js'
-import morph from '../assets/intro/morph.json'
-import PHOTO_URL from '../assets/intro/photo.webp'
-import TOON_URL from '../assets/intro/toon.webp'
-import BACK_URL from '../assets/intro/toon-back.webp'
-import MASK_URL from '../assets/intro/toon-mask.webp'
+import morph from '../../assets/intro/morph.json'
+import PHOTO_URL from '../../assets/intro/photo.webp'
+import TOON_URL from '../../assets/intro/toon.webp'
+import BACK_URL from '../../assets/intro/toon-back.webp'
+import MASK_URL from '../../assets/intro/toon-mask.webp'
 
 // The parts of the opening that are drawn: the print, the petals, and the clock that moves
 // them. What happens when is worked out in introState.js.
